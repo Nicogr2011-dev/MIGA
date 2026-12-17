@@ -72,9 +72,17 @@
   const handled = new WeakSet();
   const respected = new WeakSet();
 
-  for (const t of ["pointerdown", "keydown", "touchstart"]) {
-    window.addEventListener(t, (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
+  // Solo cuenta como «lo ha abierto el usuario» pulsar algo que pide cuenta («Iniciar sesión», «Regístrate»…).
+  // Hacer scroll, con la rueda o con el teclado, no: Facebook e Instagram sacan su muro justo al bajar.
+  function noteGesture(e) {
+    if (!e.isTrusted) return;
+    if (e.type === "keydown" && e.key !== "Enter") return;
+    const t = e.target instanceof Element ? e.target.closest("a, button, [role=button], input[type=submit]") : null;
+    if (!t) return;
+    const label = (t.innerText || t.value || "") + " " + (t.getAttribute("aria-label") || "");
+    if (LOGIN_TEXT.test(label)) lastGesture = Date.now();
   }
+  for (const t of ["pointerdown", "keydown"]) window.addEventListener(t, noteGesture, true);
 
   function report() {
     try {
@@ -101,7 +109,8 @@
     for (const el of document.body.querySelectorAll("div, section, aside, dialog, form")) {
       if (handled.has(el) || respected.has(el)) continue;
       const s = getComputedStyle(el);
-      if (!isOverlay(s) || s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0) continue;
+      const modal = el.getAttribute("role") === "dialog" || el.getAttribute("aria-modal") === "true" || el.tagName === "DIALOG";
+      if ((!modal && !isOverlay(s)) || s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 220 || r.height < 40) continue;
       if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
@@ -183,9 +192,12 @@
       if (!incognito && !isLoginWall(c)) continue;
       // Quedarse con el contenedor más externo que también encaja.
       if (hit && hit.contains(c.el)) continue;
-      hide(c.el);
+      // Subir por las envolturas que no añaden nada (ahí suele estar el fondo oscuro del muro).
+      let target = c.el;
+      for (let p = target.parentElement; p && p !== document.body && (p.innerText || "").trim() === c.text; p = p.parentElement) target = p;
+      hide(target);
       removed++;
-      hit = c.el;
+      hit = target;
     }
     if (hit) {
       cleanupAround(hit);

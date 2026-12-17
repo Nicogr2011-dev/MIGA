@@ -53,6 +53,10 @@
         "continue without (accepting|agreeing)",
         "do not (consent|accept)",
         "rechazar( todo| todas| todas las cookies| cookies)?",
+        // «Rechazar cookies opcionales» (Facebook, Instagram, WhatsApp…) y parecidos.
+        "(reject|decline|deny|refuse|rechazar|denegar|rexeitar|rebutjar|recusar|rejeitar|rifiuta) (all )?(the |las |les |os )?(cookies |galetes )?(optional|non-essential|additional|unnecessary|opcionales|no esenciales|no necesarias|adicionales|opcionais|facoltativi|opcionals)( cookies)?",
+        "(refuser|ablehnen) (les )?(cookies )?(optionnels|facultatifs|non essentiels)?",
+        "optionale cookies ablehnen",
         "denegar( todo| todas)?",
         "no aceptar",
         "(usar |aceptar |permitir )?(solo|sólo|únicamente) (las )?(cookies )?(necesarias|esenciales|técnicas)",

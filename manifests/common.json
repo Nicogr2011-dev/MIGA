@@ -1,7 +1,7 @@
 {
   "name": "Make Internet Great Again",
   "short_name": "MIGA",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Quita avisos de cookies, muros de «regístrate» y de «desactiva tu bloqueador», notificaciones, autoplay y rastreo en enlaces. YouTube sin distracciones, copiar y pegar libre, modo lectura y comparador de precios de Amazon.",
   "icons": {
     "16": "icons/icon16.png",
