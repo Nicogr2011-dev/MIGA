@@ -73,15 +73,45 @@
     if (auto && !blocksMouse && e.isTrusted && e.button === 0 && e.defaultPrevented && onPlainText(e.target)) blocksMouse = antiCopy = true;
   }, false);
 
+  // Campos de formulario de una línea (nombre, apellidos, correo, contraseña…).
+  function isPlainInput(t) {
+    return t instanceof HTMLInputElement && !t.readOnly && !t.disabled &&
+      /^(text|email|search|tel|url|password|number)$/.test(t.type || "text");
+  }
+
+  // Si tras pegar el texto no está en el campo (la web lo borró o canceló), se escribe
+  // como si se tecleara: así la web (React, Angular…) se entera del valor nuevo.
+  function ensurePasted(t, text) {
+    if (!text) return;
+    setTimeout(() => {
+      if (document.activeElement === t && !t.value.includes(text)) document.execCommand("insertText", false, text);
+    }, 0);
+  }
+
   const shield = (e) => {
-    if (forced) return e.stopImmediatePropagation();
+    if (e.type === "drop") {
+      // Soltar texto solo en campos de formulario: en el resto hay zonas de subir archivos, etc.
+      if ((auto || forced) && isPlainInput(e.target)) e.stopImmediatePropagation();
+      return;
+    }
+    if (forced) {
+      e.stopImmediatePropagation();
+      if (e.type === "paste" && isPlainInput(e.target)) ensurePasted(e.target, e.clipboardData && e.clipboardData.getData("text/plain"));
+      return;
+    }
     if (!auto) return;
     if (e.type === "paste") {
       // Campos que no dejan pegar («repite tu correo», contraseñas…). Solo <input>:
       // los editores grandes (textarea, contenteditable) necesitan su propio pegado.
       const t = e.target;
-      if (t instanceof HTMLInputElement && !t.readOnly) e.stopImmediatePropagation();
+      if (isPlainInput(t)) {
+        e.stopImmediatePropagation();
+        ensurePasted(t, e.clipboardData && e.clipboardData.getData("text/plain"));
+      }
       return;
+    }
+    if (isPlainInput(e.target) && (e.type === "contextmenu" || e.type === "copy" || e.type === "cut")) {
+      return e.stopImmediatePropagation(); // arrastrar, clic derecho y copiar en campos del formulario
     }
     if (e.type === "dragstart") return; // arrastrar solo en modo forzado: muchas apps lo usan
     // Clic derecho: muchas webs (Discord, YouTube…) ponen su propio menú. Solo se desbloquea
@@ -94,15 +124,79 @@
   const keyShield = (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if (forced && /^[cvxa]$/i.test(e.key)) return e.stopImmediatePropagation();
+    if (auto && /^[cvxa]$/i.test(e.key) && isPlainInput(e.target)) return e.stopImmediatePropagation();
     if (auto && /^c$/i.test(e.key) && onReadableContent(e.target) && String(getSelection() || "").length > 0) {
       e.stopImmediatePropagation();
     }
   };
 
-  for (const ev of ["copy", "cut", "paste", "contextmenu", "selectstart", "dragstart"]) {
+  for (const ev of ["copy", "cut", "paste", "contextmenu", "selectstart", "dragstart", "drop"]) {
     window.addEventListener(ev, shield, true);
   }
+  // «beforeinput» de pegar o soltar: algunas webs lo cancelan para que no entre el texto.
+  window.addEventListener("beforeinput", (e) => {
+    if ((auto || forced) && isPlainInput(e.target) && /FromPaste|FromDrop/.test(e.inputType)) e.stopImmediatePropagation();
+  }, true);
   window.addEventListener("keydown", keyShield, true);
+
+  // ---------- Alt + clic: copiar el texto de cualquier cosa ----------
+  // Etiquetas y pistas de los campos («Primer apellido»), botones, menús… cosas que no se pueden seleccionar.
+
+  function labelOf(input) {
+    const byId = (input.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => document.getElementById(id)?.innerText || "").join(" ").trim();
+    return (input.labels && input.labels[0]?.innerText?.trim()) || byId || input.getAttribute("aria-label") || input.placeholder || input.title || "";
+  }
+
+  function textAt(el) {
+    if (!(el instanceof Element)) return "";
+    if (el.matches("input, textarea, select")) return labelOf(el);
+    if (el.matches("img")) return el.alt || el.title || "";
+    for (let cur = el; cur && cur !== document.body; cur = cur.parentElement) {
+      const t = (cur.innerText || "").trim() || cur.getAttribute("aria-label") || cur.title || "";
+      if (t) return t.length > 2000 ? "" : t;
+      const field = cur.querySelector && cur.querySelector("input, textarea, select");
+      if (field) return labelOf(field);
+    }
+    return "";
+  }
+
+  function toast(msg) {
+    const host = document.createElement("div");
+    host.style.cssText = "all:initial;position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%)";
+    const box = document.createElement("div");
+    box.textContent = msg;
+    box.style.cssText = "font:14px system-ui,sans-serif;background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    host.attachShadow({ mode: "open" }).appendChild(box);
+    document.documentElement.appendChild(host);
+    setTimeout(() => host.remove(), 1600);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.documentElement.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+  }
+
+  const isAltClick = (e) => e.isTrusted && e.button === 0 && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (auto || forced);
+  window.addEventListener("mousedown", (e) => {
+    if (isAltClick(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener("click", (e) => {
+    if (!isAltClick(e)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const text = textAt(e.target).replace(/\s+\n/g, "\n").trim();
+    if (!text) return;
+    copyText(text).then(() => toast("Copiado: " + text.split("\n")[0].slice(0, 80)));
+  }, true);
 
   function addStyle(css) {
     const style = document.createElement("style");
