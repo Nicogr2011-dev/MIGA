@@ -216,7 +216,7 @@
     const bar = h(
       "div",
       { className: "bar" },
-      h("span", { className: "brand" }, "🌎 MIGA · Modo lectura"),
+      h("span", { className: "brand" }, "🌎 Make Internet Great Again · Modo lectura"),
       btn("smaller", "Letra más pequeña", "A−"),
       btn("bigger", "Letra más grande", "A+"),
       btn("theme", "Cambiar colores", "Colores"),

@@ -27,7 +27,7 @@ html[data-miga-yt-home] ytd-browse[page-subtype="home"] #chips-wrapper {
   display: none !important;
 }
 html[data-miga-yt-home] ytd-browse[page-subtype="home"] #primary::before {
-  content: "🌎 MIGA ha ocultado las recomendaciones. Busca lo que quieras ver o entra en Suscripciones.";
+  content: "🌎 Make Internet Great Again ha ocultado las recomendaciones. Busca lo que quieras ver o entra en Suscripciones.";
   display: block;
   margin: 80px auto;
   max-width: 600px;

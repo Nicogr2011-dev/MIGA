@@ -46,7 +46,7 @@
     document.body.classList.toggle("off", !host || siteOff);
     $("#host").textContent = host || (url ? url.protocol.replace(":", "") + " · página especial" : "—");
     $("#state").textContent = !host
-      ? "MIGA no funciona en esta página"
+      ? "No funciona en esta página"
       : siteOff
         ? "Apagado en esta web"
         : "Activo en esta web";

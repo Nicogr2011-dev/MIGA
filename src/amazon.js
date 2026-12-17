@@ -177,7 +177,7 @@
         if (color === "#475569") color = "#b91c1c";
       }
     } else if (!verdict) {
-      verdict = "Primera visita: MIGA empieza a guardar el precio de este producto.";
+      verdict = "Primera visita: empiezo a guardar el precio de este producto.";
     }
 
     if (!box || !box.isConnected) {
@@ -207,8 +207,11 @@
 
     const head = document.createElement("div");
     head.style.cssText = "font-weight:600;margin-bottom:4px";
-    head.textContent = `🌎 MIGA · ${fmt(price)} ahora`;
-    box.append(head);
+    const tag = document.createElement("div");
+    tag.style.cssText = "font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:2px";
+    tag.textContent = "🌎 Make Internet Great Again";
+    head.textContent = `${fmt(price)} ahora`;
+    box.append(tag, head);
 
     const v = document.createElement("div");
     v.style.color = color;

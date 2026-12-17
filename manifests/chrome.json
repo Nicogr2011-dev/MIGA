@@ -5,7 +5,7 @@
   "background": { "service_worker": "background.js" },
   "action": {
     "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" },
-    "default_title": "MIGA",
+    "default_title": "Make Internet Great Again",
     "default_popup": "popup.html"
   }
 }

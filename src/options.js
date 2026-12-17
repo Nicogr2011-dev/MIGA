@@ -186,9 +186,9 @@
 
   // ---------- restablecer ----------
   $("#reset").addEventListener("click", async () => {
-    if (!confirm("¿Restablecer MIGA? Se borrarán tus webs y el historial de precios.")) return;
+    if (!confirm("¿Restablecer Make Internet Great Again? Se borrarán tus webs y el historial de precios.")) return;
     await api.storage.local.clear();
-    toast("MIGA restablecido");
+    toast("Ajustes restablecidos");
     setTimeout(() => location.reload(), 800);
   });
 
