@@ -17,9 +17,11 @@
   let cfg = { ...globalThis.MIGA.DEFAULTS };
 
   function apply() {
+    const off = cfg.disabledSites.includes(location.hostname);
     for (const [key, attr] of Object.entries(FLAGS)) {
-      ROOT.toggleAttribute(attr, !!cfg[key]);
+      ROOT.toggleAttribute(attr, !off && !!cfg[key]);
     }
+    if (off) return;
     redirectShorts();
   }
 
@@ -38,7 +40,7 @@
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     let touched = false;
-    for (const key of Object.keys(FLAGS)) {
+    for (const key of [...Object.keys(FLAGS), "disabledSites"]) {
       if (key in changes) {
         cfg[key] = changes[key].newValue;
         touched = true;

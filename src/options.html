@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>MIGA · Panel de control</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <aside>
+    <div class="logo">
+      <img src="icons/icon48.png" alt="" width="36" height="36">
+      <div><b>MIGA</b><small>Make Internet Great Again</small></div>
+    </div>
+    <nav>
+      <a href="#general" data-tab="general"><svg><use href="#i-sliders"/></svg>General</a>
+      <a href="#youtube" data-tab="youtube"><svg><use href="#i-play"/></svg>YouTube</a>
+      <a href="#webs" data-tab="webs"><svg><use href="#i-globe"/></svg>Mis webs</a>
+      <a href="#amazon" data-tab="amazon"><svg><use href="#i-cart"/></svg>Amazon</a>
+      <a href="#about" data-tab="about"><svg><use href="#i-info"/></svg>Acerca de</a>
+    </nav>
+    <div class="total"><b id="total">0</b><span>avisos quitados en total</span></div>
+  </aside>
+
+  <main>
+    <!-- ================= General ================= -->
+    <section id="general" class="tab">
+      <h1>General</h1>
+
+      <div class="group">
+        <h2>Avisos molestos</h2>
+        <label class="row"><span><b>Avisos de cookies</b><small>Pulsa «Rechazar» por ti o los oculta si no hay botón.</small></span><input type="checkbox" class="switch" data-key="enabled"></label>
+        <label class="row"><span><b>«Desactiva tu bloqueador de anuncios»</b><small>Quita el aviso, el fondo oscuro y el texto difuminado.</small></span><input type="checkbox" class="switch" data-key="antiAdblock"></label>
+      </div>
+
+      <div class="group">
+        <h2>Compras</h2>
+        <label class="row"><span><b>Comparador de precios de Amazon</b><small>Guarda el precio de cada producto que visitas y lo compara con el «antes» de Amazon.</small></span><input type="checkbox" class="switch" data-key="amazon"></label>
+      </div>
+
+      <div class="group">
+        <h2>Modo lectura</h2>
+        <div class="row"><span><b>Tamaño de letra</b><small>También se cambia con A− / A+ dentro del modo lectura.</small></span>
+          <span class="range"><input type="range" min="14" max="32" step="2" data-key="readerFont"><output id="font-out"></output></span></div>
+        <div class="row"><span><b>Colores</b></span>
+          <select data-key="readerTheme"><option value="light">Claro</option><option value="sepia">Sepia</option><option value="dark">Oscuro</option></select></div>
+        <div class="row"><span><b>Atajo de teclado</b><small>Se puede cambiar en el gestor de complementos del navegador.</small></span><span><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></span></div>
+      </div>
+
+      <div class="group">
+        <h2>Copia de seguridad</h2>
+        <div class="row"><span><b>Exportar o importar todos los ajustes</b><small>Incluye tus webs y el historial de precios.</small></span>
+          <span class="btns">
+            <button id="export"><svg><use href="#i-download"/></svg>Exportar</button>
+            <button id="import"><svg><use href="#i-upload"/></svg>Importar</button>
+            <input type="file" id="import-file" accept="application/json" hidden>
+          </span></div>
+      </div>
+    </section>
+
+    <!-- ================= YouTube ================= -->
+    <section id="youtube" class="tab">
+      <h1>YouTube sin distracciones</h1>
+      <p class="lead">Cada opción oculta una parte de YouTube. Se aplica al momento, sin recargar.</p>
+      <div class="group">
+        <label class="row"><span><b>Shorts</b><small>Estanterías, pestañas y menú. Los enlaces a Shorts se abren en el reproductor normal.</small></span><input type="checkbox" class="switch" data-key="ytShorts"></label>
+        <label class="row"><span><b>Recomendaciones de la portada</b><small>La portada queda vacía: busca lo que quieras o entra en Suscripciones.</small></span><input type="checkbox" class="switch" data-key="ytHome"></label>
+        <label class="row"><span><b>Pantalla final y tarjetas</b><small>Los vídeos que aparecen encima al acabar y las tarjetas durante el vídeo.</small></span><input type="checkbox" class="switch" data-key="ytEndscreen"></label>
+        <label class="row"><span><b>Vídeos relacionados</b><small>La columna de la derecha mientras ves un vídeo.</small></span><input type="checkbox" class="switch" data-key="ytSidebar"></label>
+        <label class="row"><span><b>Comentarios</b></span><input type="checkbox" class="switch" data-key="ytComments"></label>
+      </div>
+    </section>
+
+    <!-- ================= Mis webs ================= -->
+    <section id="webs" class="tab">
+      <h1>Mis webs</h1>
+      <div class="group">
+        <h2>MIGA apagado en…</h2>
+        <p class="small">Se añaden con el botón de encendido del icono.</p>
+        <ul class="list" id="list-disabled"></ul>
+      </div>
+      <div class="group">
+        <h2>Copiar y pegar libre en…</h2>
+        <p class="small">Se añaden con el botón <svg class="inline"><use href="#i-clipboard"/></svg> del icono.</p>
+        <ul class="list" id="list-copy"></ul>
+      </div>
+    </section>
+
+    <!-- ================= Amazon ================= -->
+    <section id="amazon" class="tab">
+      <h1>Historial de precios</h1>
+      <p class="lead">Productos de Amazon que has visitado. Los datos solo están en tu navegador.</p>
+      <table class="prices">
+        <thead><tr><th>Producto</th><th>Ahora</th><th>Mínimo</th><th>Máximo</th><th>Visitas</th><th></th></tr></thead>
+        <tbody id="prices"></tbody>
+      </table>
+      <p class="small" id="prices-empty" hidden>Todavía no has visitado ningún producto.</p>
+    </section>
+
+    <!-- ================= Acerca de ================= -->
+    <section id="about" class="tab">
+      <h1>Acerca de</h1>
+      <div class="group">
+        <div class="row"><span><b>Versión</b></span><span id="version"></span></div>
+        <div class="row"><span><b>Código fuente</b></span><a href="https://github.com/Nicogr2011-dev/MIGA" target="_blank" rel="noopener noreferrer">GitHub <svg class="inline"><use href="#i-external"/></svg></a></div>
+        <div class="row"><span><b>Privacidad</b><small>MIGA no envía nada a ningún servidor. La única petición externa es la gráfica de CamelCamelCamel al abrir el icono en una ficha de Amazon.</small></span></div>
+      </div>
+      <div class="group danger">
+        <div class="row"><span><b>Restablecer</b><small>Vuelve a los ajustes de fábrica y borra tus webs y el historial de precios.</small></span><button id="reset"><svg><use href="#i-trash"/></svg>Restablecer</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" hidden></div>
+
+  <script src="sprite.js"></script>
+  <script src="settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

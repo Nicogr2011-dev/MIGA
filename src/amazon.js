@@ -253,12 +253,14 @@
     if (sig === lastSig && box?.isConnected) return;
     lastSig = sig;
     const hist = await record(asin, price);
+    const title = document.querySelector("#productTitle")?.textContent.trim();
+    if (title) api.storage.local.set({ [`amzt:${domain}:${asin}`]: title.slice(0, 200) });
     state = { asin, price, list, hist, domain, links: links(asin), cur: site.cur, lang: site.lang };
     render();
   }
 
   globalThis.MIGA.get().then((cfg) => {
-    if (!cfg.amazon) return;
+    if (!cfg.amazon || cfg.disabledSites.includes(location.hostname)) return;
     check();
     // Al cambiar de talla/color Amazon cambia el precio sin recargar: revisamos cada 2 s.
     setInterval(check, 2000);

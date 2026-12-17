@@ -23,7 +23,12 @@ api.runtime.onMessage.addListener((msg, sender) => {
     .then(async () => {
       const k = key(tabId);
       const data = (await store.get(k)) || {};
+      const delta = msg.count - (data[sender.frameId] || 0);
       data[sender.frameId] = msg.count;
+      if (delta > 0) {
+        const { statsTotal = 0 } = await api.storage.local.get({ statsTotal: 0 });
+        await api.storage.local.set({ statsTotal: statsTotal + delta });
+      }
       await store.set(k, data);
       const total = Object.values(data).reduce((a, b) => a + b, 0);
       await action.setBadgeText({ tabId, text: total ? String(total) : "" });

@@ -6,55 +6,75 @@
 </head>
 <body>
   <header>
-    <img src="icons/icon48.png" alt="" width="28" height="28">
-    <div>
-      <h1>MIGA</h1>
-      <small>Make Internet Great Again</small>
-    </div>
+    <img src="icons/icon32.png" alt="" width="20" height="20">
+    <span class="brand">MIGA</span>
+    <button class="icon-btn" id="dashboard" data-hint="Abrir el panel de control">
+      <svg><use href="#i-gear"/></svg>
+    </button>
   </header>
 
-  <section>
-    <h2>🍪 Cookies y avisos</h2>
-    <label><input type="checkbox" data-key="enabled"> Quitar avisos de cookies</label>
-    <label><input type="checkbox" id="site"> Activado en <b id="host">esta web</b></label>
-    <label><input type="checkbox" data-key="antiAdblock"> Quitar «desactiva tu bloqueador»</label>
-    <div class="muted" id="count"></div>
-  </section>
+  <main>
+    <button id="power" class="power" data-hint="Encender o apagar MIGA en esta web">
+      <svg><use href="#i-power"/></svg>
+    </button>
+    <div id="host" class="host">—</div>
+    <div id="state" class="state"></div>
 
-  <section>
-    <h2>📖 Lectura</h2>
-    <button id="reader" class="primary">Abrir modo lectura</button>
-    <div class="muted">Atajo: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> · <kbd>Esc</kbd> para salir</div>
-  </section>
-
-  <section>
-    <h2>📋 Copiar y pegar libre</h2>
-    <label><input type="checkbox" id="copyfree"> Desbloquear en <b class="host">esta web</b></label>
-    <div class="muted">Permite seleccionar, copiar, pegar y el clic derecho donde la web lo impide.</div>
-  </section>
-
-  <section id="yt">
-    <h2>▶️ YouTube sin distracciones</h2>
-    <label><input type="checkbox" data-key="ytShorts"> Ocultar Shorts</label>
-    <label><input type="checkbox" data-key="ytHome"> Ocultar recomendaciones de la portada</label>
-    <label><input type="checkbox" data-key="ytEndscreen"> Ocultar vídeos al final y tarjetas</label>
-    <label><input type="checkbox" data-key="ytSidebar"> Ocultar vídeos relacionados</label>
-    <label><input type="checkbox" data-key="ytComments"> Ocultar comentarios</label>
-  </section>
-
-  <section id="amz">
-    <h2>🛒 Amazon</h2>
-    <label><input type="checkbox" data-key="amazon"> Comparar precios en Amazon</label>
-    <div id="amz-info" hidden>
-      <div id="amz-summary"></div>
-      <a id="amz-chart-link" target="_blank" rel="noopener noreferrer">
-        <img id="amz-chart" alt="Gráfica de precios de CamelCamelCamel">
-      </a>
-      <div class="muted">Gráfica de CamelCamelCamel. Pulsa para ver el historial completo.</div>
+    <div class="stats">
+      <div><b id="stat-page">0</b><span>en esta página</span></div>
+      <div><b id="stat-total">0</b><span>desde que la instalaste</span></div>
     </div>
+
+    <div class="tools">
+      <button class="tool" id="t-reader" data-hint="Modo lectura (Alt+Shift+R)">
+        <svg><use href="#i-book"/></svg>
+      </button>
+      <button class="tool" id="t-copy" data-hint="Copiar y pegar libre en esta web">
+        <svg><use href="#i-clipboard"/></svg>
+      </button>
+      <button class="tool" id="t-cookies" data-hint="Quitar avisos de cookies (todas las webs)">
+        <svg><use href="#i-cookie"/></svg>
+      </button>
+      <button class="tool" id="t-adblock" data-hint="Quitar «desactiva tu bloqueador» (todas las webs)">
+        <svg><use href="#i-shield"/></svg>
+      </button>
+      <button class="tool" id="t-reload" data-hint="Recargar la página">
+        <svg><use href="#i-refresh"/></svg>
+      </button>
+    </div>
+    <div id="hint" class="hint">&nbsp;</div>
+  </main>
+
+  <section id="card-yt" class="card" hidden>
+    <h2><svg><use href="#i-play"/></svg> YouTube</h2>
+    <div class="chips">
+      <label class="chip"><input type="checkbox" data-key="ytShorts"><span>Shorts</span></label>
+      <label class="chip"><input type="checkbox" data-key="ytHome"><span>Portada</span></label>
+      <label class="chip"><input type="checkbox" data-key="ytEndscreen"><span>Pantalla final</span></label>
+      <label class="chip"><input type="checkbox" data-key="ytSidebar"><span>Relacionados</span></label>
+      <label class="chip"><input type="checkbox" data-key="ytComments"><span>Comentarios</span></label>
+    </div>
+    <div class="muted">Marcado = oculto. Se aplica al momento.</div>
   </section>
 
-  <button id="reload" hidden>Recargar la página para aplicar</button>
+  <section id="card-amz" class="card" hidden>
+    <h2><svg><use href="#i-cart"/></svg> Precio en Amazon</h2>
+    <div class="amz-grid">
+      <div><span>Ahora</span><b id="amz-now">—</b></div>
+      <div><span>Mínimo visto</span><b id="amz-min">—</b></div>
+      <div><span>«Antes»</span><b id="amz-list">—</b></div>
+    </div>
+    <a id="amz-chart-link" target="_blank" rel="noopener noreferrer">
+      <img id="amz-chart" alt="Gráfica de precios de CamelCamelCamel">
+    </a>
+  </section>
+
+  <footer>
+    <a href="#" id="open-dashboard">Panel de control</a>
+    <span id="version"></span>
+  </footer>
+
+  <script src="sprite.js"></script>
   <script src="settings.js"></script>
   <script src="popup.js"></script>
 </body>

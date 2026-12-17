@@ -4,90 +4,130 @@
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
 
   let host = "";
+  let url = null;
   try {
-    const u = new URL(tab.url);
-    if (/^https?:$/.test(u.protocol)) host = u.hostname;
+    url = new URL(tab.url);
+    if (/^https?:$/.test(url.protocol)) host = url.hostname;
   } catch (_) {}
 
-  const cfg = await globalThis.MIGA.get();
-  const showReload = () => ($("#reload").hidden = false);
+  let cfg = await globalThis.MIGA.get();
   const send = (msg) => api.tabs.sendMessage(tab.id, msg, { frameId: 0 }).catch(() => null);
+  const save = async (patch) => {
+    await api.storage.local.set(patch);
+    cfg = { ...cfg, ...patch };
+  };
+  const nf = new Intl.NumberFormat("es-ES");
 
-  // ---------- interruptores simples (data-key = clave de ajustes) ----------
-  // Los de YouTube y el anti-bloqueador se aplican solos; los demás piden recargar.
-  const LIVE = new Set(["ytShorts", "ytHome", "ytEndscreen", "ytSidebar", "ytComments"]);
-  for (const input of document.querySelectorAll("input[data-key]")) {
-    const k = input.dataset.key;
-    input.checked = !!cfg[k];
-    input.addEventListener("change", async () => {
-      await api.storage.local.set({ [k]: input.checked });
-      if (!LIVE.has(k)) showReload();
-    });
+  $("#version").textContent = "v" + api.runtime.getManifest().version;
+
+  // ---------- pistas al pasar el ratón (como la línea de ayuda de uBlock) ----------
+  const hint = $("#hint");
+  for (const el of document.querySelectorAll("[data-hint]")) {
+    el.title = el.dataset.hint;
+    el.addEventListener("mouseenter", () => (hint.textContent = el.dataset.hint));
+    el.addEventListener("mouseleave", () => (hint.textContent = "\u00a0"));
   }
 
-  // ---------- web actual ----------
-  for (const el of document.querySelectorAll("#host, .host")) el.textContent = host || "esta página";
-
-  const site = $("#site");
-  site.checked = !cfg.disabledSites.includes(host);
-  site.disabled = !host;
-  site.addEventListener("change", async () => {
-    const { disabledSites } = await globalThis.MIGA.get();
-    const set = new Set(disabledSites);
-    site.checked ? set.delete(host) : set.add(host);
-    await api.storage.local.set({ disabledSites: [...set] });
-    showReload();
-  });
-
-  const copy = $("#copyfree");
-  copy.checked = cfg.copyFreeSites.includes(host);
-  copy.disabled = !host;
-  copy.addEventListener("change", async () => {
-    const { copyFreeSites } = await globalThis.MIGA.get();
-    const set = new Set(copyFreeSites);
-    copy.checked ? set.add(host) : set.delete(host);
-    await api.storage.local.set({ copyFreeSites: [...set] });
-    if (!copy.checked) showReload(); // activarlo es inmediato; quitarlo pide recargar
-  });
-
-  $("#reload").addEventListener("click", () => {
+  // ---------- recargar ----------
+  const reload = $("#t-reload");
+  const markDirty = () => {
+    reload.classList.add("pulse");
+    reload.dataset.hint = "Recarga la página para aplicar los cambios";
+    hint.textContent = reload.dataset.hint;
+  };
+  reload.addEventListener("click", () => {
     api.tabs.reload(tab.id);
     window.close();
   });
 
-  // ---------- modo lectura ----------
-  $("#reader").disabled = !host;
-  $("#reader").addEventListener("click", async () => {
+  // ---------- estado general ----------
+  function paint() {
+    const siteOff = !!host && cfg.disabledSites.includes(host);
+    document.body.classList.toggle("off", !host || siteOff);
+    $("#host").textContent = host || (url ? url.protocol.replace(":", "") + " · página especial" : "—");
+    $("#state").textContent = !host
+      ? "MIGA no funciona en esta página"
+      : siteOff
+        ? "Apagado en esta web"
+        : "Activo en esta web";
+    $("#t-cookies").classList.toggle("on", !!cfg.enabled);
+    $("#t-adblock").classList.toggle("on", !!cfg.antiAdblock);
+    $("#t-copy").classList.toggle("on", !!host && cfg.copyFreeSites.includes(host));
+  }
+  paint();
+
+  for (const id of ["#power", "#t-reader", "#t-copy"]) $(id).disabled = !host;
+
+  $("#power").addEventListener("click", async () => {
+    const set = new Set(cfg.disabledSites);
+    set.has(host) ? set.delete(host) : set.add(host);
+    await save({ disabledSites: [...set] });
+    paint();
+    markDirty();
+  });
+
+  $("#t-cookies").addEventListener("click", async () => {
+    await save({ enabled: !cfg.enabled });
+    paint();
+    markDirty();
+  });
+
+  $("#t-adblock").addEventListener("click", async () => {
+    await save({ antiAdblock: !cfg.antiAdblock });
+    paint();
+    markDirty();
+  });
+
+  $("#t-copy").addEventListener("click", async () => {
+    const set = new Set(cfg.copyFreeSites);
+    const turningOn = !set.has(host);
+    turningOn ? set.add(host) : set.delete(host);
+    await save({ copyFreeSites: [...set] });
+    paint();
+    if (!turningOn) markDirty(); // activarlo es inmediato; quitarlo pide recargar
+  });
+
+  $("#t-reader").addEventListener("click", async () => {
     await send({ type: "miga-reader-toggle" });
     window.close();
   });
 
-  // ---------- contador de avisos ----------
-  const res = await send({ type: "cbk-get-count" });
-  if (res) $("#count").textContent = `Avisos quitados en esta página: ${res.count}`;
+  const openDashboard = (e) => {
+    e?.preventDefault();
+    api.runtime.openOptionsPage();
+    window.close();
+  };
+  $("#dashboard").addEventListener("click", openDashboard);
+  $("#open-dashboard").addEventListener("click", openDashboard);
 
-  // ---------- Amazon ----------
+  // ---------- estadísticas ----------
+  const { statsTotal = 0 } = await api.storage.local.get({ statsTotal: 0 });
+  $("#stat-total").textContent = nf.format(statsTotal);
+  const res = await send({ type: "cbk-get-count" });
+  $("#stat-page").textContent = nf.format(res?.count || 0);
+
+  // ---------- tarjeta de YouTube ----------
+  if (/(^|\.)youtube\.com$/.test(host)) {
+    for (const input of document.querySelectorAll("#card-yt input[data-key]")) {
+      input.checked = !!cfg[input.dataset.key];
+      input.addEventListener("change", () => save({ [input.dataset.key]: input.checked }));
+    }
+    $("#card-yt").hidden = false;
+  }
+
+  // ---------- tarjeta de Amazon ----------
   const info = await send({ type: "miga-amazon-info" });
   if (info?.asin) {
     const fmt = (n) => new Intl.NumberFormat(info.lang, { style: "currency", currency: info.cur }).format(n);
-    const prices = info.hist.map((h) => h.p);
-    const lines = [`Ahora: ${fmt(info.price)}`];
-    if (info.list) lines.push(`«Antes» según Amazon: ${fmt(info.list)}`);
-    if (prices.length > 1) lines.push(`Mínimo visto: ${fmt(Math.min(...prices))} · Máximo: ${fmt(Math.max(...prices))}`);
-    $("#amz-summary").replaceChildren(
-      ...lines.map((t, i) => {
-        const d = document.createElement("div");
-        d.textContent = t;
-        if (i === 0) d.style.fontWeight = "600";
-        return d;
-      })
-    );
+    $("#amz-now").textContent = fmt(info.price);
+    $("#amz-min").textContent = fmt(Math.min(...info.hist.map((h) => h.p)));
+    $("#amz-list").textContent = info.list ? fmt(info.list) : "—";
     if (info.links.chart) {
       $("#amz-chart").src = info.links.chart;
       $("#amz-chart-link").href = info.links.camel;
     } else {
       $("#amz-chart-link").remove();
     }
-    $("#amz-info").hidden = false;
+    $("#card-amz").hidden = false;
   }
 })();

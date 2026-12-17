@@ -10,6 +10,11 @@ Extensión para Firefox y Chrome que quita lo que molesta de la web.
 | 📖 Modo lectura | Muestra solo el artículo, con tamaño de letra y colores ajustables | Popup o `Alt+Shift+R` (`Esc` para salir) |
 | 🛒 Amazon | Guarda en tu navegador el precio de cada producto que visitas, compara el «antes» de Amazon y enlaza a CamelCamelCamel y Keepa | Popup |
 
+## Interfaz
+
+- **Icono (popup):** botón de encendido para apagar MIGA en la web actual, contador de avisos quitados (en la página y en total), botones rápidos (modo lectura, copiar y pegar libre, cookies, anti-bloqueador, recargar) y tarjetas para YouTube y Amazon cuando estás en esas webs.
+- **Panel de control** (rueda dentada del icono): ajustes generales, YouTube, tus listas de webs, historial de precios de Amazon, copia de seguridad y restablecer.
+
 ## Estructura
 
 ```
