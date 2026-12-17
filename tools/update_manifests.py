@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Escribe en el repositorio público los archivos que leen los navegadores para actualizarse.
 
-Uso: tools/update_manifests.py <dir_público> <versión> <url_descargas> <sha256_xpi> <id_chrome>
+Uso: tools/update_manifests.py <dir_público> <versión> <url_descargas> <sha256_xpi> <id_chrome> <chrome: 1|0>
   updates.json → Firefox (browser_specific_settings.gecko.update_url)
   updates.xml  → Chrome/Chromium (update_url)
   README.md    → página pública con los enlaces de descarga
 """
-import json, sys
+import json, re, sys
 from pathlib import Path
 
 GECKO_ID = "cookie-banner-killer@local"
 REPO = "Nicogr2011-dev/MIGA-releases"
 
 out, version, dl, xpi_hash, appid = sys.argv[1:6]
+with_chrome = len(sys.argv) > 6 and sys.argv[6] == "1"
 out = Path(out)
 
 # Firefox: se guardan todas las versiones (Firefox elige la más alta que le sirva).
@@ -28,8 +29,10 @@ updates.append({
 data["addons"][GECKO_ID]["updates"] = updates
 uj.write_text(json.dumps(data, indent=2) + "\n")
 
-# Chrome/Chromium: solo la última.
-(out / "updates.xml").write_text(f"""<?xml version='1.0' encoding='UTF-8'?>
+# Chrome/Chromium: solo la última, y solo en las versiones que la incluyen.
+ux = out / "updates.xml"
+if with_chrome or not ux.exists():
+  ux.write_text(f"""<?xml version='1.0' encoding='UTF-8'?>
 <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
   <app appid='{appid}'>
     <updatecheck codebase='{dl}/miga-{version}-chrome.crx' version='{version}' />
@@ -37,6 +40,7 @@ uj.write_text(json.dumps(data, indent=2) + "\n")
 </gupdate>
 """)
 
+chrome_version = re.search(r"version='([^']+)'", ux.read_text()).group(1)
 latest = f"https://github.com/{REPO}/releases/latest/download"
 (out / "README.md").write_text(f"""# Make Internet Great Again (MIGA)
 
@@ -45,7 +49,7 @@ muros de «regístrate» y de «desactiva tu bloqueador», notificaciones, víde
 rastreo en los enlaces, cuentas atrás, y mucho más. Incluye YouTube sin distracciones, copiar y pegar
 libre, modo lectura y comparador de precios de Amazon.
 
-**Última versión: {version}** · [Todas las versiones](https://github.com/{REPO}/releases)
+**Última versión:** Firefox {version} · Chrome {chrome_version} · [Todas las versiones](https://github.com/{REPO}/releases)
 
 ## Descargar
 
@@ -67,6 +71,8 @@ libre, modo lectura y comparador de precios de Amazon.
 y pulsa «Cargar descomprimida». Así no se actualiza sola: repite el paso con cada versión nueva.
 
 ## Actualizaciones
+
+Firefox recibe todas las versiones. Chrome/Chromium recibe solo las grandes.
 
 Firefox y Chrome/Chromium comprueban cada pocas horas si hay versión nueva (`updates.json` y
 `updates.xml` de este repositorio) y la instalan solas. Para comprobarlo al momento:
