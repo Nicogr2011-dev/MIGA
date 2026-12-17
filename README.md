@@ -8,7 +8,7 @@ Extensión para Firefox y Chrome que quita lo que molesta de la web.
 | ▶️ YouTube | Oculta Shorts, recomendaciones de portada, pantalla final, relacionados y comentarios. Los enlaces a Shorts se abren en el reproductor normal | Popup (se aplica al momento) |
 | 📋 Copiar y pegar libre | Desbloquea seleccionar, copiar, pegar y clic derecho | Popup, web a web |
 | 📖 Modo lectura | Muestra solo el artículo, con tamaño de letra y colores ajustables | Popup o `Alt+Shift+R` (`Esc` para salir) |
-| 🧱 Muros | Quita los muros de «regístrate para seguir viendo» (Pinterest, Quora, Instagram…) y los de «no uses el modo incógnito». Si la ventana de login la abres tú, se respeta | Panel de control |
+| 🧱 Muros | Quita los muros de «regístrate para seguir viendo» (Pinterest, Quora, Instagram…), las barras fijas de «regístrate» o «abre la app» (Instagram, X, Facebook, Reddit…) y los de «no uses el modo incógnito». Si la ventana de login la abres tú, se respeta | Panel de control |
 | 🔕 Molestias | Nunca más «¿Permitir notificaciones?» ni «¿Seguro que quieres salir?»; los vídeos que se reproducen solos se paran hasta que pulses play | Panel de control |
 | 🔗 Enlaces limpios | Quita utm_, fbclid, gclid… y salta las redirecciones de Google, Facebook, Instagram, YouTube, Reddit… | Panel de control |
 | 🧽 Olvidar esta web | Borra cookies y datos de la web actual (y con ello los contadores de «artículos gratis») | Botón del popup (dos pulsaciones) |

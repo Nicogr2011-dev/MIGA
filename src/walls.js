@@ -1,7 +1,8 @@
 /* MIGA · Muros de «regístrate para seguir» y de «no uses el modo incógnito».
  * Busca ventanas superpuestas que tapan la página pidiendo cuenta o que salgas
  * del modo privado, las oculta junto a su fondo oscuro y devuelve el scroll y
- * la nitidez al contenido que había debajo.
+ * la nitidez al contenido que había debajo. También quita las barras fijas de
+ * «regístrate» / «abre la app» pegadas al borde de la pantalla.
  * Si el usuario acaba de pulsar algo (p. ej. «Iniciar sesión»), la ventana que
  * aparece se respeta: es suya, no un muro.
  */
@@ -43,6 +44,9 @@
     ].join("|"),
     "i"
   );
+
+  // Barras de «abre la app»: las únicas que se quitan también arriba (arriba suele estar la cabecera de la web).
+  const APP_TEXT = /open (in |the )?app|(get|use|download|descarga|abre|abrir en|usar|ver en) (the |la )?app|app (öffnen|herunterladen)|ouvrir (dans )?l'app/i;
 
   const INCOGNITO_TEXT = new RegExp(
     [
@@ -99,18 +103,31 @@
       const s = getComputedStyle(el);
       if (!isOverlay(s) || s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < 220 || r.height < 60) continue;
+      if (r.width < 220 || r.height < 40) continue;
       if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
       if (el.matches("header, nav, [role=navigation], [role=banner], [role=menu], [role=listbox]")) continue;
       const text = (el.innerText || "").trim();
       if (text.length < 10 || text.length > 1500) continue;
+      if (el.querySelectorAll("a[href]").length > 8) continue; // un menú o un pie de página, no un aviso
       out.push({ el, s, r, text });
     }
     return out;
   }
 
+  // Barras y pestañas pegadas al borde de la pantalla («Inicia sesión en Instagram», «No te pierdas lo que
+  // está pasando», «Abrir en la app»…). Abajo basta con que pidan cuenta o app; arriba solo si es de app.
+  function isNagBar(c) {
+    if (c.s.position !== "fixed" && c.s.position !== "sticky") return false;
+    const vh = window.innerHeight;
+    if (c.r.height > vh * 0.45 || c.text.length > 600) return false;
+    if (c.r.bottom >= vh - 12 && c.r.top > vh * 0.4) return true;
+    return c.r.top <= 12 && c.r.height <= 160 && APP_TEXT.test(c.text);
+  }
+
   // ¿Es un muro? Pide cuenta y además dice «para seguir…», o es una ventana grande que tapa la página.
   function isLoginWall(c) {
+    if (isNagBar(c)) return true;
+    if (c.r.height < 60) return false;
     if (CONTINUE_TEXT.test(c.text)) return true;
     const area = (c.r.width * c.r.height) / (window.innerWidth * window.innerHeight);
     if (area >= 0.3) return true;
