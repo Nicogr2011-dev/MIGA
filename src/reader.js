@@ -200,34 +200,48 @@
 
     host = document.createElement("miga-reader");
     const shadow = host.attachShadow({ mode: "closed" });
-    shadow.innerHTML = `
-      <style>${CSS}</style>
-      <div class="wrap ${cfg.readerTheme}" style="--size:${cfg.readerFont}px">
-        <div class="bar">
-          <span class="brand">🌎 MIGA · Modo lectura</span>
-          <button data-a="smaller" title="Letra más pequeña">A−</button>
-          <button data-a="bigger" title="Letra más grande">A+</button>
-          <button data-a="theme" title="Cambiar colores">Colores</button>
-          <button data-a="close" title="Cerrar (Esc)">✕</button>
-        </div>
-        <article>
-          <div class="site"></div>
-          <h1 class="title"></h1>
-          <div class="info"></div>
-          <div class="content"></div>
-        </article>
-      </div>`;
-    shadow.querySelector(".site").textContent = data.site;
-    shadow.querySelector(".title").textContent = data.title;
-    shadow.querySelector(".info").textContent =
-      (data.byline ? data.byline + " · " : "") + `${data.minutes} min de lectura`;
-    shadow.querySelector(".content").append(...data.body.childNodes);
+    // Construcción con DOM (sin innerHTML) para que el validador de Mozilla no se queje.
+    const h = (tag, props = {}, ...kids) => {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (k === "data") Object.assign(el.dataset, v);
+        else if (k === "style") el.style.cssText = v;
+        else el[k] = v;
+      }
+      el.append(...kids);
+      return el;
+    };
+    const btn = (a, title, label) => h("button", { title, data: { a } }, label);
+    const content = h("div", { className: "content" });
+    const bar = h(
+      "div",
+      { className: "bar" },
+      h("span", { className: "brand" }, "🌎 MIGA · Modo lectura"),
+      btn("smaller", "Letra más pequeña", "A−"),
+      btn("bigger", "Letra más grande", "A+"),
+      btn("theme", "Cambiar colores", "Colores"),
+      btn("close", "Cerrar (Esc)", "✕")
+    );
+    const wrap = h(
+      "div",
+      { className: `wrap ${cfg.readerTheme}`, style: `--size:${cfg.readerFont}px` },
+      bar,
+      h(
+        "article",
+        {},
+        h("div", { className: "site" }, data.site),
+        h("h1", { className: "title" }, data.title),
+        h("div", { className: "info" }, (data.byline ? data.byline + " · " : "") + `${data.minutes} min de lectura`),
+        content
+      )
+    );
+    shadow.append(h("style", {}, CSS), wrap);
+    content.append(...data.body.childNodes);
 
-    const wrap = shadow.querySelector(".wrap");
     saved = { overflow: document.documentElement.style.overflow, font: cfg.readerFont, theme: cfg.readerTheme };
     const themes = ["light", "sepia", "dark"];
 
-    shadow.querySelector(".bar").addEventListener("click", (e) => {
+    bar.addEventListener("click", (e) => {
       const a = e.target.closest("button")?.dataset.a;
       if (a === "close") return close();
       if (a === "smaller" || a === "bigger") {
