@@ -6,6 +6,13 @@ Extensión para Firefox y Chrome que quita lo que molesta de la web.
 |---|---|---|
 | 🍪 Cookies y avisos | Rechaza u oculta avisos de cookies y los de «desactiva tu bloqueador» | Popup (global y por web) |
 | ▶️ YouTube | Oculta Shorts, recomendaciones de portada, pantalla final, relacionados y comentarios. Los enlaces a Shorts se abren en el reproductor normal | Popup (se aplica al momento) |
+| ⏩ Cuentas atrás | Los «espera 10 segundos» pasan en un momento | Panel de control |
+| 👁️ Pestaña siempre visible | La web cree que la miras: no pausa, no pregunta «¿sigues ahí?», sin «¡No te vayas!» | Panel de control |
+| 🛠️ Herramientas de desarrollador | F12, Ctrl+Mayús+I y Ctrl+U libres y sin detección | Panel de control |
+| 📰 Muros de pago blandos | Bloquea Piano, Poool, Zephr… (si el periódico ya envía el texto) | Panel de control |
+| 🔢 Contador de artículos | En los periódicos que elijas no se guardan cookies ni datos | Popup, web a web |
+| 🎭 Datos falsos | Rellena formularios con datos inventados y un correo temporal | Popup |
+| 🗄️ Archivo | Abre la página en archive.today (Mayús: Wayback Machine) | Popup |
 | 📋 Copiar y pegar libre | Desbloquea seleccionar, copiar, pegar y clic derecho en todas las webs (sobre el texto; editores y apps no se tocan). Alt + clic copia el texto de cualquier cosa, como la etiqueta de un campo o un botón. El botón del icono lo fuerza del todo en una web | Panel de control y popup |
 | 📖 Modo lectura | Muestra solo el artículo, con tamaño de letra y colores ajustables | Popup o `Alt+Shift+R` (`Esc` para salir) |
 | 🧱 Muros | Quita los muros de «regístrate para seguir viendo» (Pinterest, Quora, Instagram…), las barras fijas de «regístrate» o «abre la app» (Instagram, X, Facebook, Reddit…) y los de «no uses el modo incógnito». Si la ventana de login la abres tú, se respeta | Panel de control |

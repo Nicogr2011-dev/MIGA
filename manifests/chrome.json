@@ -4,7 +4,8 @@
   "permissions": [
     "storage",
     "tabs",
-    "cookies"
+    "cookies",
+    "declarativeNetRequest"
   ],
   "background": {
     "service_worker": "background.js"
@@ -31,5 +32,8 @@
       "world": "MAIN",
       "match_about_blank": true
     }
+  ],
+  "host_permissions": [
+    "<all_urls>"
   ]
 }

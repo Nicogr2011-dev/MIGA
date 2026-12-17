@@ -104,3 +104,85 @@ api.commands.onCommand.addListener(async (command) => {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   if (tab) api.tabs.sendMessage(tab.id, { type: "miga-reader-toggle" }, { frameId: 0 }).catch(() => {});
 });
+
+// ---------- Muros de pago blandos: bloquear los scripts que los montan ----------
+// Solo sirve cuando el periódico ya envía el texto y lo tapa después con estos servicios.
+const PAYWALL_HOSTS = [
+  "tinypass.com", "piano.io", "poool.fr", "poool.tech", "zephr.com", "laterpay.net",
+  "pelcro.com", "evolok.net", "qiota.com", "paywall.ninja", "steadyhq.com",
+];
+const hostOf = (u) => { try { return new URL(u).hostname; } catch (_) { return ""; } };
+const matchesHost = (h, list) => list.some((d) => h === d || h.endsWith("." + d));
+
+let bgCfg = null;
+const loadCfg = async () => { bgCfg = await api.storage.local.get({ softPaywalls: true, disabledSites: [], meterSites: [] }); syncChromeRules(); };
+loadCfg();
+api.storage.onChanged.addListener((ch, area) => {
+  if (area === "local" && (ch.softPaywalls || ch.disabledSites || ch.meterSites)) loadCfg();
+});
+
+// Web desde la que se pide (para respetar «apagado en esta web»).
+const pageHost = (d) => hostOf(d.documentUrl || d.originUrl || d.initiator || "");
+
+if (api.webRequest && api.webRequest.onBeforeRequest && !api.declarativeNetRequest) {
+  // Firefox (MV2): webRequest con bloqueo.
+  api.webRequest.onBeforeRequest.addListener(
+    (d) => {
+      if (!bgCfg || !bgCfg.softPaywalls) return;
+      if (bgCfg.disabledSites.includes(pageHost(d))) return;
+      return { cancel: true };
+    },
+    { urls: PAYWALL_HOSTS.flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`]), types: ["script", "xmlhttprequest", "sub_frame", "stylesheet"] },
+    ["blocking"]
+  );
+
+  // Contador de artículos: a estos periódicos no se les mandan ni se les guardan cookies.
+  const meterUrls = ["http://*/*", "https://*/*"];
+  api.webRequest.onBeforeSendHeaders.addListener(
+    (d) => {
+      if (!bgCfg || !matchesHost(hostOf(d.url), bgCfg.meterSites)) return;
+      return { requestHeaders: d.requestHeaders.filter((h) => h.name.toLowerCase() !== "cookie") };
+    },
+    { urls: meterUrls },
+    ["blocking", "requestHeaders"]
+  );
+  api.webRequest.onHeadersReceived.addListener(
+    (d) => {
+      if (!bgCfg || !matchesHost(hostOf(d.url), bgCfg.meterSites)) return;
+      return { responseHeaders: d.responseHeaders.filter((h) => h.name.toLowerCase() !== "set-cookie") };
+    },
+    { urls: meterUrls },
+    ["blocking", "responseHeaders"]
+  );
+}
+
+// Chrome (MV3): reglas dinámicas equivalentes.
+async function syncChromeRules() {
+  const dnr = api.declarativeNetRequest;
+  if (!dnr || !bgCfg) return;
+  const rules = [];
+  if (bgCfg.softPaywalls) {
+    rules.push({
+      id: 1, priority: 1, action: { type: "block" },
+      condition: { requestDomains: PAYWALL_HOSTS, resourceTypes: ["script", "xmlhttprequest", "sub_frame", "stylesheet"], excludedInitiatorDomains: bgCfg.disabledSites.length ? bgCfg.disabledSites : undefined },
+    });
+  }
+  if (bgCfg.meterSites.length) {
+    rules.push({
+      id: 2, priority: 1,
+      action: { type: "modifyHeaders", requestHeaders: [{ header: "cookie", operation: "remove" }], responseHeaders: [{ header: "set-cookie", operation: "remove" }] },
+      condition: { requestDomains: bgCfg.meterSites },
+    });
+  }
+  for (const r of rules) if (r.condition.excludedInitiatorDomains === undefined) delete r.condition.excludedInitiatorDomains;
+  const old = (await dnr.getDynamicRules()).map((r) => r.id);
+  await dnr.updateDynamicRules({ removeRuleIds: old, addRules: rules }).catch(() => {});
+}
+
+// Al entrar en un periódico con contador, se borran también las cookies que pusiera por JavaScript.
+api.tabs.onUpdated.addListener((_tabId, info, tab) => {
+  const url = info.url || tab?.url;
+  if (info.status !== "loading" || !url || !bgCfg) return;
+  const h = hostOf(url);
+  if (matchesHost(h, bgCfg.meterSites)) forgetCookies(h);
+});

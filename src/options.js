@@ -83,6 +83,7 @@
 
   renderList($("#list-disabled"), "disabledSites");
   renderList($("#list-copy"), "copyFreeSites");
+  renderList($("#list-meter"), "meterSites");
 
   // ---------- historial de Amazon ----------
   const CUR = { "amazon.com": "USD", "amazon.co.uk": "GBP", "amazon.ca": "CAD", "amazon.com.mx": "MXN" };
@@ -196,10 +197,11 @@
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if ("statsTotal" in changes) paintTotal();
-    for (const key of ["disabledSites", "copyFreeSites"]) {
+    const LISTS = { disabledSites: "#list-disabled", copyFreeSites: "#list-copy", meterSites: "#list-meter" };
+    for (const key of Object.keys(LISTS)) {
       if (key in changes) {
         cfg[key] = changes[key].newValue || [];
-        renderList($(key === "disabledSites" ? "#list-disabled" : "#list-copy"), key);
+        renderList($(LISTS[key]), key);
       }
     }
   });

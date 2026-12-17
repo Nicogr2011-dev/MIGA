@@ -10,6 +10,10 @@
     if (/^https?:$/.test(url.protocol)) host = url.hostname;
   } catch (_) {}
 
+  // Dominio base: el que comparten www.elmundo.es, e00-elmundo.uecdn… (heurística sencilla).
+  const parts = host.replace(/^www\./, "").split(".");
+  const base = parts.slice(/\.(co|com|org|net|gob|gov|ac|edu)\.[a-z]{2}$/.test(host) ? -3 : -2).join(".");
+
   let cfg = await globalThis.MIGA.get();
   const send = (msg) => api.tabs.sendMessage(tab.id, msg, { frameId: 0 }).catch(() => null);
   const save = async (patch) => {
@@ -24,8 +28,9 @@
   const hint = $("#hint");
   for (const el of document.querySelectorAll("[data-hint]")) {
     el.title = el.dataset.hint;
-    el.addEventListener("mouseenter", () => (hint.textContent = el.dataset.hint));
-    el.addEventListener("mouseleave", () => (hint.textContent = "\u00a0"));
+    // Si hay un resultado que leer (p. ej. el correo de los datos falsos), no se tapa.
+    el.addEventListener("mouseenter", () => { if (!hint.classList.contains("sticky")) hint.textContent = el.dataset.hint; });
+    el.addEventListener("mouseleave", () => { if (!hint.classList.contains("sticky")) hint.textContent = "\u00a0"; });
   }
 
   // ---------- recargar ----------
@@ -53,10 +58,46 @@
     $("#t-cookies").classList.toggle("on", !!cfg.enabled);
     $("#t-adblock").classList.toggle("on", !!cfg.antiAdblock);
     $("#t-copy").classList.toggle("on", !!host && cfg.copyFreeSites.includes(host));
+    $("#t-meter").classList.toggle("on", !!host && cfg.meterSites.includes(base));
   }
   paint();
 
-  for (const id of ["#power", "#t-reader", "#t-copy", "#t-forget"]) $(id).disabled = !host;
+  for (const id of ["#power", "#t-reader", "#t-copy", "#t-forget", "#t-fake", "#t-meter", "#t-archive"]) $(id).disabled = !host;
+
+  // Datos falsos: rellena los campos vacíos y enseña el correo temporal.
+  $("#t-fake").addEventListener("click", async () => {
+    const res = await api.tabs.sendMessage(tab.id, { type: "miga-fake-fill" }).catch(() => null);
+    if (!res || !res.filled) {
+      hint.textContent = "No he encontrado campos que rellenar en esta página";
+      return;
+    }
+    const inbox = `https://yopmail.com/es/?login=${encodeURIComponent(res.email.split("@")[0])}`;
+    hint.textContent = "";
+    const t = document.createElement("span");
+    t.textContent = `${res.filled} campos · ${res.email}${res.password ? " · clave " + res.password : ""} · `;
+    const a = document.createElement("a");
+    a.href = inbox;
+    a.target = "_blank";
+    a.textContent = "ver correo";
+    hint.append(t, a);
+    hint.classList.add("sticky");
+  });
+
+  // Contador de artículos gratis: se apunta el dominio base (elmundo.es, no www.elmundo.es).
+  $("#t-meter").addEventListener("click", async () => {
+    const set = new Set(cfg.meterSites);
+    set.has(base) ? set.delete(base) : set.add(base);
+    await save({ meterSites: [...set] });
+    paint();
+    markDirty();
+  });
+
+  // Ver archivado.
+  $("#t-archive").addEventListener("click", (e) => {
+    const target = e.shiftKey ? `https://web.archive.org/web/2/${tab.url}` : `https://archive.ph/newest/${tab.url}`;
+    api.tabs.create({ url: target, index: tab.index + 1 });
+    window.close();
+  });
 
   // Olvidar esta web: dos pulsaciones (la primera avisa).
   const forget = $("#t-forget");

@@ -27,6 +27,12 @@ globalThis.MIGA = globalThis.MIGA || {
     blockLeaveDialogs: true, // «¿Seguro que quieres salir?»
     stopAutoplay: true, // vídeos que se reproducen solos
     cleanLinks: true, // utm_, fbclid y redirecciones
+    // Zona gris
+    skipCountdowns: true, // «espera 10 segundos»
+    alwaysVisible: true, // la web cree que siempre la miras
+    devtoolsFree: true, // F12 y compañía, sin detección
+    softPaywalls: true, // bloquear los scripts de muros de pago (Piano, Poool…)
+    meterSites: [], // periódicos donde el contador de artículos gratis no avanza
   },
   get() {
     return this.api.storage.local.get(this.DEFAULTS);

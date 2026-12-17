@@ -49,6 +49,16 @@
       </div>
 
       <div class="group">
+        <h2>Zona gris</h2>
+        <label class="row"><span><b>Cuentas atrás rápidas</b><small>Los «espera 10 segundos para descargar» y «serás redirigido en 5…» pasan en un momento.</small></span><input type="checkbox" class="switch" data-key="skipCountdowns"></label>
+        <label class="row"><span><b>Pestaña siempre visible</b><small>La web cree que la estás mirando: no pausa al cambiar de pestaña, no pregunta «¿sigues ahí?» y no salta el «¡No te vayas!» al sacar el ratón.</small></span><input type="checkbox" class="switch" data-key="alwaysVisible"></label>
+        <label class="row"><span><b>Herramientas de desarrollador libres</b><small>F12, Ctrl+Mayús+I y Ctrl+U funcionan aunque la web los bloquee, y no puede detectar que las has abierto.</small></span><input type="checkbox" class="switch" data-key="devtoolsFree"></label>
+        <label class="row"><span><b>Muros de pago blandos</b><small>Bloquea los scripts que montan el muro (Piano, Poool, Zephr…). Solo funciona si el periódico ya envía el texto. Si estás suscrito a alguno, apaga MIGA en esa web para poder iniciar sesión.</small></span><input type="checkbox" class="switch" data-key="softPaywalls"></label>
+        <div class="row"><span><b>Contador de artículos gratis</b><small>Botón <svg class="inline"><use href="#i-gauge"/></svg> del icono: en ese periódico nunca se guardan cookies ni datos, así que el «te quedan 2 artículos gratis» no baja.</small></span></div>
+        <div class="row"><span><b>Datos falsos y archivo</b><small>Botones <svg class="inline"><use href="#i-mask"/></svg> (rellena el formulario con datos inventados y un correo temporal de yopmail) y <svg class="inline"><use href="#i-archive"/></svg> (abre la página en archive.today; con Mayús, en Wayback Machine).</small></span></div>
+      </div>
+
+      <div class="group">
         <h2>Copiar y pegar</h2>
         <label class="row"><span><b>Copiar y pegar libre en todas las webs</b><small>Deja seleccionar, copiar y usar el clic derecho sobre el texto aunque la web lo bloquee, y pegar en campos que no dejan. <b>Alt + clic</b> sobre cualquier cosa (la etiqueta de un campo, un botón, un menú…) copia su texto. En editores, hojas de cálculo y apps no se toca nada. Si una web se resiste, fuérzalo con el botón <svg class="inline"><use href="#i-clipboard"/></svg> del icono.</small></span><input type="checkbox" class="switch" data-key="copyFreeAuto"></label>
       </div>
@@ -103,6 +113,11 @@
         <h2>Copiar y pegar forzado en…</h2>
         <p class="small">Todo desbloqueado, también en las zonas de app. Se añaden con el botón <svg class="inline"><use href="#i-clipboard"/></svg> del icono.</p>
         <ul class="list" id="list-copy"></ul>
+      </div>
+      <div class="group">
+        <h2>Contador de artículos a cero en…</h2>
+        <p class="small">Se añaden con el botón <svg class="inline"><use href="#i-gauge"/></svg> del icono.</p>
+        <ul class="list" id="list-meter"></ul>
       </div>
     </section>
 

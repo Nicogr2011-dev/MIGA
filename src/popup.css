@@ -36,7 +36,7 @@ body.off .power { background: var(--off); box-shadow: none; }
 .stats b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .stats span { color: var(--muted); font-size: 11px; }
 
-.tools { display: flex; justify-content: space-between; gap: 6px; }
+.tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .tool {
   flex: 1; height: 40px; border-radius: 8px; display: grid; place-items: center;
   background: var(--bg2); color: var(--muted); border: 1px solid transparent;
@@ -48,7 +48,9 @@ body.off .power { background: var(--off); box-shadow: none; }
 .tool.pulse { background: var(--warn); color: #111; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .65; } }
 body.off .tool:not(#t-reload) { opacity: .45; }
-.hint { color: var(--muted); font-size: 12px; margin-top: 6px; min-height: 17px; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 6px; min-height: 17px; overflow-wrap: anywhere; }
+.hint.sticky { color: var(--fg); }
+.hint a { color: var(--accent); }
 
 .card { margin: 0 12px 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; }
 .card h2 { font-size: 12px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
