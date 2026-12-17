@@ -26,23 +26,35 @@
   const site = SITES[domain];
   if (!site) return;
 
+  // Bloques de precio. Se prueban en orden; vale el primero que tenga un precio legible.
+  // Amazon cambia estos nombres a menudo, por eso hay tantos.
   const PRICE_SEL = [
-    "#corePrice_feature_div .priceToPay .a-offscreen",
-    "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
-    "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price) .a-offscreen",
-    "#corePrice_desktop .a-price:not(.a-text-price) .a-offscreen",
-    "#apex_desktop .a-price:not(.a-text-price) .a-offscreen",
+    "#corePriceDisplay_desktop_feature_div .priceToPay",
+    "#corePrice_feature_div .priceToPay",
+    "#apex_offerDisplay_desktop .priceToPay",
+    "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price)",
+    "#corePrice_feature_div .a-price:not(.a-text-price)",
+    "#corePrice_desktop .a-price:not(.a-text-price)",
+    "#apex_desktop .a-price:not(.a-text-price)",
+    "#apex_offerDisplay_desktop .a-price:not(.a-text-price)",
+    "#tp_price_block_total_price_ww .a-price",
+    "#buybox .a-price:not(.a-text-price)",
+    "#desktop_buybox .a-price:not(.a-text-price)",
     "#priceblock_dealprice",
     "#priceblock_ourprice",
     "#price_inside_buybox",
     "#newBuyBoxPrice",
+    "#centerCol .a-price:not(.a-text-price)",
   ];
   const LIST_SEL = [
-    "#corePriceDisplay_desktop_feature_div .basisPrice .a-offscreen",
-    "#corePriceDisplay_desktop_feature_div .a-text-price[data-a-strike] .a-offscreen",
-    "#corePrice_desktop .a-text-price[data-a-strike] .a-offscreen",
-    "#corePrice_desktop .a-text-price .a-offscreen",
-    "#apex_desktop .a-text-price .a-offscreen",
+    "#corePriceDisplay_desktop_feature_div .basisPrice .a-price",
+    "#corePriceDisplay_desktop_feature_div .a-text-price[data-a-strike]",
+    "#corePrice_feature_div .a-text-price[data-a-strike]",
+    "#corePrice_desktop .a-text-price[data-a-strike]",
+    "#apex_desktop .a-text-price[data-a-strike]",
+    "#apex_offerDisplay_desktop .a-text-price[data-a-strike]",
+    "#corePrice_desktop .a-text-price",
+    "#apex_desktop .a-text-price",
     "#listPrice",
     "#priceblock_listprice",
   ];
@@ -71,11 +83,31 @@
     return Number.isFinite(n) && n > 0 ? n : null;
   }
 
+  // Precio de un elemento .a-price (o de un bloque antiguo con el precio como texto).
+  // A veces el texto oculto .a-offscreen viene vacío y el precio va repartido entre
+  // .a-price-whole (parte entera) y .a-price-fraction (decimales).
+  function readPrice(el) {
+    if (!el) return null;
+    const off = parsePrice(el.querySelector(".a-offscreen")?.textContent);
+    if (off) return off;
+    const whole = el.querySelector(".a-price-whole")?.textContent.replace(/\D/g, "");
+    if (whole) {
+      const frac = (el.querySelector(".a-price-fraction")?.textContent || "").replace(/\D/g, "");
+      const n = parseFloat(`${whole}.${frac || "0"}`);
+      if (n > 0) return n;
+    }
+    // Último recurso: el texto visible (por ejemplo "1.499,00€" en los precios tachados).
+    const visible = el.querySelector("[aria-hidden='true']")?.textContent;
+    if (visible) return parsePrice(visible);
+    return el.matches(".a-price") ? null : parsePrice(el.textContent);
+  }
+
   function readFirst(selectors) {
     for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      const n = parsePrice(el?.textContent);
-      if (n) return n;
+      for (const el of document.querySelectorAll(sel)) {
+        const n = readPrice(el);
+        if (n) return n;
+      }
     }
     return null;
   }
@@ -148,17 +180,24 @@
       verdict = "Primera visita: MIGA empieza a guardar el precio de este producto.";
     }
 
-    if (!box) {
+    if (!box || !box.isConnected) {
+      const anchor = [
+        "#corePriceDisplay_desktop_feature_div",
+        "#corePrice_feature_div",
+        "#corePrice_desktop",
+        "#apex_offerDisplay_desktop",
+        "#apex_desktop",
+        "#title_feature_div",
+        "#titleSection",
+        "#centerCol",
+      ]
+        .map((s) => document.querySelector(s))
+        .find(Boolean);
+      if (!anchor) return;
       box = document.createElement("div");
       box.id = "miga-amazon";
-      const anchor =
-        document.querySelector("#corePriceDisplay_desktop_feature_div") ||
-        document.querySelector("#corePrice_feature_div") ||
-        document.querySelector("#corePrice_desktop") ||
-        document.querySelector("#apex_desktop") ||
-        document.querySelector("#title_feature_div");
-      if (!anchor) return;
-      anchor.insertAdjacentElement("afterend", box);
+      if (anchor.id === "centerCol") anchor.prepend(box);
+      else anchor.insertAdjacentElement("afterend", box);
     }
     box.style.cssText =
       "margin:8px 0 12px;padding:10px 12px;border:1px solid #cbd5e1;border-left:4px solid " +
@@ -199,13 +238,19 @@
   }
 
   let lastSig = "";
+  let misses = 0;
   async function check() {
     const asin = getAsin();
     const price = readFirst(PRICE_SEL);
-    if (!asin || !price) return;
-    const list = readFirst(LIST_SEL);
+    if (!asin || !price) {
+      // Ayuda para diagnosticar desde la consola (F12) si Amazon cambia su página.
+      if (++misses === 5) console.info("[MIGA] Amazon: no encuentro", !asin ? "el ASIN" : "el precio", "en", location.href);
+      return;
+    }
+    let list = readFirst(LIST_SEL);
+    if (list && list <= price) list = null; // no es un precio «antes» de verdad
     const sig = `${asin}|${price}|${list}`;
-    if (sig === lastSig) return;
+    if (sig === lastSig && box?.isConnected) return;
     lastSig = sig;
     const hist = await record(asin, price);
     state = { asin, price, list, hist, domain, links: links(asin), cur: site.cur, lang: site.lang };
