@@ -19,6 +19,13 @@ globalThis.MIGA = globalThis.MIGA || {
     // Modo lectura
     readerFont: 20,
     readerTheme: "light", // light | sepia | dark
+    // Muros y molestias
+    loginWalls: true, // «regístrate para seguir viendo»
+    incognitoWalls: true, // «no uses el modo incógnito»
+    blockNotifications: true, // «¿Permitir notificaciones?»
+    blockLeaveDialogs: true, // «¿Seguro que quieres salir?»
+    stopAutoplay: true, // vídeos que se reproducen solos
+    cleanLinks: true, // utm_, fbclid y redirecciones
   },
   get() {
     return this.api.storage.local.get(this.DEFAULTS);

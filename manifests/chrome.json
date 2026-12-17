@@ -1,11 +1,35 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "121",
-  "permissions": ["storage", "tabs"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "storage",
+    "tabs",
+    "cookies"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" },
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
     "default_title": "Make Internet Great Again",
     "default_popup": "popup.html"
-  }
+  },
+  "extra_content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "guard-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN",
+      "match_about_blank": true
+    }
+  ]
 }

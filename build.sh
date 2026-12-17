@@ -15,6 +15,7 @@ import json, sys
 target, dest = sys.argv[1], sys.argv[2]
 m = json.load(open("manifests/common.json"))
 m.update(json.load(open(f"manifests/{target}.json")))
+m["content_scripts"] = m["content_scripts"] + m.pop("extra_content_scripts", [])
 # manifest_version primero, por legibilidad
 m = {"manifest_version": m.pop("manifest_version"), **m}
 json.dump(m, open(dest, "w"), indent=2, ensure_ascii=False)

@@ -56,7 +56,26 @@
   }
   paint();
 
-  for (const id of ["#power", "#t-reader", "#t-copy"]) $(id).disabled = !host;
+  for (const id of ["#power", "#t-reader", "#t-copy", "#t-forget"]) $(id).disabled = !host;
+
+  // Olvidar esta web: dos pulsaciones (la primera avisa).
+  const forget = $("#t-forget");
+  forget.addEventListener("click", async () => {
+    if (!forget.classList.contains("armed")) {
+      forget.classList.add("armed");
+      hint.textContent = "Pulsa otra vez para borrar las cookies y datos de " + host;
+      setTimeout(() => forget.classList.remove("armed"), 4000);
+      return;
+    }
+    forget.disabled = true;
+    const page = await send({ type: "miga-forget-page" });
+    const res = await api.runtime.sendMessage({ type: "miga-forget", host }).catch(() => null);
+    hint.textContent = `Olvidada: ${res?.cookies ?? 0} cookies${page ? " y datos de la página" : ""}. Recargando…`;
+    setTimeout(() => {
+      api.tabs.reload(tab.id);
+      window.close();
+    }, 900);
+  });
 
   $("#power").addEventListener("click", async () => {
     const set = new Set(cfg.disabledSites);
@@ -103,7 +122,7 @@
   // ---------- estadísticas ----------
   const { statsTotal = 0 } = await api.storage.local.get({ statsTotal: 0 });
   $("#stat-total").textContent = nf.format(statsTotal);
-  const res = await send({ type: "cbk-get-count" });
+  const res = await api.runtime.sendMessage({ type: "miga-tab-count", tabId: tab.id }).catch(() => null);
   $("#stat-page").textContent = nf.format(res?.count || 0);
 
   // ---------- tarjeta de YouTube ----------

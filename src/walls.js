@@ -1,0 +1,194 @@
+/* MIGA · Muros de «regístrate para seguir» y de «no uses el modo incógnito».
+ * Busca ventanas superpuestas que tapan la página pidiendo cuenta o que salgas
+ * del modo privado, las oculta junto a su fondo oscuro y devuelve el scroll y
+ * la nitidez al contenido que había debajo.
+ * Si el usuario acaba de pulsar algo (p. ej. «Iniciar sesión»), la ventana que
+ * aparece se respeta: es suya, no un muro.
+ */
+(() => {
+  "use strict";
+  if (window !== window.top) return;
+  const api = globalThis.browser ?? globalThis.chrome;
+  const ROOT = document.documentElement;
+
+  const LOGIN_TEXT = new RegExp(
+    [
+      "reg[ií]str(ate|arte|ese)",
+      "inicia(r)? sesi[oó]n",
+      "crea(r)? (una |tu )?cuenta",
+      "[uú]nete",
+      "sign ?up",
+      "sign ?in",
+      "log ?in",
+      "create (an |a free |your )?account",
+      "join (now|free|for free|today)",
+      "open (in |the )?app",
+      "(get|use|descarga|abre|abrir en) (the |la )?app",
+      "anmelden|registrieren",
+      "connecte[zr]|inscri(vez|re)",
+    ].join("|"),
+    "i"
+  );
+
+  // Frases de «para seguir…»: distinguen un muro de una simple barra con «Iniciar sesión».
+  const CONTINUE_TEXT = new RegExp(
+    [
+      "(to|and) (continue|keep) (reading|watching|browsing|viewing|scrolling|exploring|using)",
+      "para (seguir|continuar) (leyendo|viendo|navegando|explorando|usando)",
+      "(see|view|read|explore) (more|the rest|all|everything)",
+      "ver (m[aá]s|todo|el resto)",
+      "seguir (leyendo|viendo)",
+      "unlock|desbloquea",
+      "weiterlesen|continuer (à|a) lire",
+    ].join("|"),
+    "i"
+  );
+
+  const INCOGNITO_TEXT = new RegExp(
+    [
+      "modo inc[oó]gnito",
+      "navegaci[oó]n privada",
+      "ventana (de navegaci[oó]n )?privada",
+      "private (browsing|mode|window)",
+      "incognito( mode| window)?",
+      "privates? (surfen|fenster|modus)",
+      "navigation priv[ée]e",
+      "navigazione (in incognito|privata)",
+    ].join("|"),
+    "i"
+  );
+
+  // Páginas que son de cuenta de verdad: ahí no se toca nada.
+  const ACCOUNT_PAGE = /(^|[\/._-])(log-?in|sign-?in|sign-?up|signup|register|registro|account|cuenta|auth|oauth|sso)([\/._?-]|$)/i;
+  const ACCOUNT_HOST = /^(accounts|login|auth|signin|id|sso)\./i;
+
+  let cfg = null;
+  let removed = 0;
+  let lastGesture = 0;
+  const handled = new WeakSet();
+  const respected = new WeakSet();
+
+  for (const t of ["pointerdown", "keydown", "touchstart"]) {
+    window.addEventListener(t, (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
+  }
+
+  function report() {
+    try {
+      api.runtime.sendMessage({ type: "cbk-count", src: "walls", count: removed }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function hide(el) {
+    handled.add(el);
+    el.style.setProperty("display", "none", "important");
+    el.setAttribute("data-miga-wall", "");
+  }
+
+  function isOverlay(s) {
+    const z = parseInt(s.zIndex, 10) || 0;
+    return s.position === "fixed" || s.position === "sticky" || (s.position === "absolute" && z >= 100);
+  }
+
+  // Ventanas candidatas: superpuestas, visibles, de tamaño razonable y con poco texto.
+  function candidates() {
+    const out = [];
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    for (const el of document.body.querySelectorAll("div, section, aside, dialog, form")) {
+      if (handled.has(el) || respected.has(el)) continue;
+      const s = getComputedStyle(el);
+      if (!isOverlay(s) || s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 220 || r.height < 60) continue;
+      if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
+      if (el.matches("header, nav, [role=navigation], [role=banner], [role=menu], [role=listbox]")) continue;
+      const text = (el.innerText || "").trim();
+      if (text.length < 10 || text.length > 1500) continue;
+      out.push({ el, s, r, text });
+    }
+    return out;
+  }
+
+  // ¿Es un muro? Pide cuenta y además dice «para seguir…», o es una ventana grande que tapa la página.
+  function isLoginWall(c) {
+    if (CONTINUE_TEXT.test(c.text)) return true;
+    const area = (c.r.width * c.r.height) / (window.innerWidth * window.innerHeight);
+    if (area >= 0.3) return true;
+    const modal = c.el.getAttribute("aria-modal") === "true" || c.el.getAttribute("role") === "dialog" || c.el.tagName === "DIALOG";
+    return modal && area >= 0.1;
+  }
+
+  function cleanupAround(el) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // Fondos oscuros vacíos que tapan la página.
+    for (const d of document.body.querySelectorAll("div")) {
+      if (handled.has(d)) continue;
+      const s = getComputedStyle(d);
+      if (s.position !== "fixed" || s.display === "none") continue;
+      const r = d.getBoundingClientRect();
+      if (r.width < vw * 0.9 || r.height < vh * 0.9) continue;
+      if ((d.innerText || "").trim().length === 0 && s.backgroundColor !== "rgba(0, 0, 0, 0)") hide(d);
+    }
+    // Scroll.
+    for (const n of [ROOT, document.body]) {
+      const s = getComputedStyle(n);
+      if (s.overflow === "hidden" || s.overflowY === "hidden") {
+        n.style.setProperty("overflow", "auto", "important");
+        n.style.setProperty("overflow-y", "auto", "important");
+      }
+      if (n === document.body && s.position === "fixed") n.style.setProperty("position", "static", "important");
+    }
+    // Contenido difuminado o bloqueado (Quora, Pinterest…).
+    let checked = 0;
+    for (const n of document.body.querySelectorAll("*")) {
+      if (++checked > 4000) break;
+      if (n === el || el.contains(n)) continue;
+      const s = getComputedStyle(n);
+      if (s.filter && s.filter.includes("blur")) n.style.setProperty("filter", "none", "important");
+      if (s.pointerEvents === "none" && n.parentElement === document.body) n.style.setProperty("pointer-events", "auto", "important");
+      if (s.maskImage && s.maskImage !== "none") n.style.setProperty("mask-image", "none", "important");
+    }
+  }
+
+  function scan() {
+    if (!document.body) return;
+    const recentGesture = Date.now() - lastGesture < 2500;
+    let hit = null;
+    for (const c of candidates()) {
+      const incognito = cfg.incognitoWalls && INCOGNITO_TEXT.test(c.text);
+      const login = cfg.loginWalls && LOGIN_TEXT.test(c.text) && !accountPage;
+      if (!incognito && !login) continue;
+      if (login && !incognito && recentGesture) {
+        respected.add(c.el); // lo ha abierto el usuario
+        continue;
+      }
+      if (!incognito && !isLoginWall(c)) continue;
+      // Quedarse con el contenedor más externo que también encaja.
+      if (hit && hit.contains(c.el)) continue;
+      hide(c.el);
+      removed++;
+      hit = c.el;
+    }
+    if (hit) {
+      cleanupAround(hit);
+      report();
+    }
+  }
+
+  let pending = null;
+  const schedule = () => {
+    if (pending) return;
+    pending = setTimeout(() => { pending = null; scan(); }, 400);
+  };
+
+  const accountPage = ACCOUNT_PAGE.test(location.pathname) || ACCOUNT_HOST.test(location.hostname);
+
+  globalThis.MIGA.get().then((c) => {
+    cfg = c;
+    if ((!cfg.loginWalls && !cfg.incognitoWalls) || cfg.disabledSites.includes(location.hostname)) return;
+    scan();
+    new MutationObserver(schedule).observe(ROOT, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    window.addEventListener("scroll", schedule, { passive: true });
+  });
+})();

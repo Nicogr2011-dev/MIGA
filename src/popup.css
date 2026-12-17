@@ -44,6 +44,7 @@ body.off .power { background: var(--off); box-shadow: none; }
 .tool:hover { color: var(--fg); border-color: var(--rule); }
 .tool.on { background: var(--accent-soft); color: var(--accent); }
 .tool:disabled { opacity: .35; cursor: default; }
+.tool.armed { background: #dc2626; color: #fff; }
 .tool.pulse { background: var(--warn); color: #111; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .65; } }
 body.off .tool:not(#t-reload) { opacity: .45; }

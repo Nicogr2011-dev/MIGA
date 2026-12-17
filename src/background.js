@@ -18,13 +18,14 @@ let queue = Promise.resolve(); // serializa escrituras de varios iframes
 
 api.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.type !== "cbk-count" || !sender.tab) return;
+  const slot = `${sender.frameId}:${msg.src || "cookies"}`;
   const tabId = sender.tab.id;
   queue = queue
     .then(async () => {
       const k = key(tabId);
       const data = (await store.get(k)) || {};
-      const delta = msg.count - (data[sender.frameId] || 0);
-      data[sender.frameId] = msg.count;
+      const delta = msg.count - (data[slot] || 0);
+      data[slot] = msg.count;
       if (delta > 0) {
         const { statsTotal = 0 } = await api.storage.local.get({ statsTotal: 0 });
         await api.storage.local.set({ statsTotal: statsTotal + delta });
@@ -35,6 +36,61 @@ api.runtime.onMessage.addListener((msg, sender) => {
       await action.setBadgeBackgroundColor({ tabId, color: "#2e7d32" });
     })
     .catch(() => {});
+});
+
+// Solo el popup y el panel (páginas de la extensión), nunca una web.
+const fromExtension = (s) => !!s.url && s.url.startsWith(api.runtime.getURL(""));
+
+// Total de avisos quitados en una pestaña (para el popup).
+api.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type !== "miga-tab-count" || !fromExtension(sender)) return;
+  return store.get(key(msg.tabId)).then((data) => ({
+    count: Object.values(data || {}).reduce((a, b) => a + b, 0),
+  }));
+});
+
+// ---------- Olvidar esta web: borrar sus cookies ----------
+const MULTI_TLD = /\.(co|com|org|net|gob|gov|ac|edu)\.[a-z]{2}$/;
+function baseDomain(host) {
+  const parts = host.replace(/^www\./, "").split(".");
+  const n = MULTI_TLD.test(host) ? 3 : 2;
+  return parts.slice(-n).join(".");
+}
+
+async function forgetCookies(host) {
+  const base = baseDomain(host);
+  const seen = new Map();
+  const queries = [
+    { domain: base, partitionKey: {} }, // Firefox: también las particionadas
+    { domain: base },
+    { partitionKey: { topLevelSite: `https://${base}` } }, // terceros guardados bajo esta web
+  ];
+  for (const q of queries) {
+    try {
+      for (const c of await api.cookies.getAll(q)) {
+        seen.set(JSON.stringify([c.domain, c.path, c.name, c.storeId, c.partitionKey ?? null, c.firstPartyDomain ?? null]), c);
+      }
+    } catch (_) {}
+  }
+  let n = 0;
+  for (const c of seen.values()) {
+    const details = {
+      url: `${c.secure ? "https" : "http"}://${c.domain.replace(/^\./, "")}${c.path}`,
+      name: c.name,
+      storeId: c.storeId,
+    };
+    if (c.partitionKey) details.partitionKey = c.partitionKey;
+    if (c.firstPartyDomain) details.firstPartyDomain = c.firstPartyDomain;
+    try {
+      if (await api.cookies.remove(details)) n++;
+    } catch (_) {}
+  }
+  return { base, cookies: n };
+}
+
+api.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type !== "miga-forget" || !fromExtension(sender)) return;
+  return forgetCookies(msg.host);
 });
 
 api.tabs.onUpdated.addListener((tabId, info) => {
