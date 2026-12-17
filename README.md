@@ -46,3 +46,13 @@ dist/         resultado (miga-X.Y.Z-firefox.xpi, miga-X.Y.Z-chrome.zip)
 
 Nada sale de tu navegador. La única petición externa es la imagen de la gráfica de
 CamelCamelCamel, que se pide al abrir el popup en una ficha de Amazon.
+
+## Publicar una versión
+
+1. Sube `version` en `manifests/common.json` y haz commit (su mensaje se usa como notas de la versión).
+2. Ejecuta `tools/release.sh`: compila, empaqueta el `.crx`, firma Firefox en Mozilla, actualiza
+   [MIGA-releases](https://github.com/Nicogr2011-dev/MIGA-releases) (descargas públicas y archivos de
+   actualización) y crea las releases.
+
+Necesita, fuera del repositorio, `~/.config/miga/chrome-key.pem` (clave de firma de Chrome: guarda
+una copia) y `~/.config/miga/amo.env` (claves de la API de Mozilla).
