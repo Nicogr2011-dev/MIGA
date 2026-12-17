@@ -13,7 +13,8 @@ globalThis.MIGA = globalThis.MIGA || {
     ytSidebar: false,
     ytComments: false,
     // Copiar y pegar libre (por web)
-    copyFreeSites: [],
+    copyFreeAuto: true, // desbloquear copiar/clic derecho en todas las webs (solo en el texto)
+    copyFreeSites: [], // webs con todo forzado
     // Amazon
     amazon: true,
     // Modo lectura
