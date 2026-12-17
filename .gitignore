@@ -1,0 +1,4 @@
+# Paquetes generados por build.sh (se publican como release en GitHub)
+dist/
+# Versión antigua (Cookie Banner Killer), solo copia local
+legacy/

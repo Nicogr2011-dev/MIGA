@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="" width="28" height="28">
+    <div>
+      <h1>MIGA</h1>
+      <small>Make Internet Great Again</small>
+    </div>
+  </header>
+
+  <section>
+    <h2>🍪 Cookies y avisos</h2>
+    <label><input type="checkbox" data-key="enabled"> Quitar avisos de cookies</label>
+    <label><input type="checkbox" id="site"> Activado en <b id="host">esta web</b></label>
+    <label><input type="checkbox" data-key="antiAdblock"> Quitar «desactiva tu bloqueador»</label>
+    <div class="muted" id="count"></div>
+  </section>
+
+  <section>
+    <h2>📖 Lectura</h2>
+    <button id="reader" class="primary">Abrir modo lectura</button>
+    <div class="muted">Atajo: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> · <kbd>Esc</kbd> para salir</div>
+  </section>
+
+  <section>
+    <h2>📋 Copiar y pegar libre</h2>
+    <label><input type="checkbox" id="copyfree"> Desbloquear en <b class="host">esta web</b></label>
+    <div class="muted">Permite seleccionar, copiar, pegar y el clic derecho donde la web lo impide.</div>
+  </section>
+
+  <section id="yt">
+    <h2>▶️ YouTube sin distracciones</h2>
+    <label><input type="checkbox" data-key="ytShorts"> Ocultar Shorts</label>
+    <label><input type="checkbox" data-key="ytHome"> Ocultar recomendaciones de la portada</label>
+    <label><input type="checkbox" data-key="ytEndscreen"> Ocultar vídeos al final y tarjetas</label>
+    <label><input type="checkbox" data-key="ytSidebar"> Ocultar vídeos relacionados</label>
+    <label><input type="checkbox" data-key="ytComments"> Ocultar comentarios</label>
+  </section>
+
+  <section id="amz">
+    <h2>🛒 Amazon</h2>
+    <label><input type="checkbox" data-key="amazon"> Comparar precios en Amazon</label>
+    <div id="amz-info" hidden>
+      <div id="amz-summary"></div>
+      <a id="amz-chart-link" target="_blank" rel="noopener noreferrer">
+        <img id="amz-chart" alt="Gráfica de precios de CamelCamelCamel">
+      </a>
+      <div class="muted">Gráfica de CamelCamelCamel. Pulsa para ver el historial completo.</div>
+    </div>
+  </section>
+
+  <button id="reload" hidden>Recargar la página para aplicar</button>
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

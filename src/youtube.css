@@ -1,0 +1,59 @@
+/* MIGA · YouTube sin distracciones.
+ * Cada bloque se activa con un atributo en <html> que pone youtube.js según los ajustes. */
+
+/* ---------- Shorts ---------- */
+html[data-miga-yt-shorts] ytd-reel-shelf-renderer,
+html[data-miga-yt-shorts] ytd-rich-shelf-renderer[is-shorts],
+html[data-miga-yt-shorts] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-miga-yt-shorts] ytd-rich-section-renderer:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] grid-shelf-view-model:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] ytm-shorts-lockup-view-model,
+html[data-miga-yt-shorts] ytm-shorts-lockup-view-model-v2,
+html[data-miga-yt-shorts] ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] yt-lockup-view-model:has(a[href^="/shorts/"]),
+html[data-miga-yt-shorts] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-miga-yt-shorts] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-miga-yt-shorts] yt-tab-shape[tab-title="Shorts"],
+html[data-miga-yt-shorts] yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Shorts"]) {
+  display: none !important;
+}
+
+/* ---------- Recomendaciones de la portada ---------- */
+html[data-miga-yt-home] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+html[data-miga-yt-home] ytd-browse[page-subtype="home"] #chips-wrapper {
+  display: none !important;
+}
+html[data-miga-yt-home] ytd-browse[page-subtype="home"] #primary::before {
+  content: "🌎 MIGA ha ocultado las recomendaciones. Busca lo que quieras ver o entra en Suscripciones.";
+  display: block;
+  margin: 80px auto;
+  max-width: 600px;
+  text-align: center;
+  font: 500 18px/1.5 Roboto, system-ui, sans-serif;
+  color: var(--yt-spec-text-secondary, #888);
+}
+
+/* ---------- Pantalla final y tarjetas sobre el vídeo ---------- */
+html[data-miga-yt-endscreen] .ytp-ce-element,
+html[data-miga-yt-endscreen] .ytp-endscreen-content,
+html[data-miga-yt-endscreen] .ytp-fullscreen-grid,
+html[data-miga-yt-endscreen] .ytp-cards-teaser,
+html[data-miga-yt-endscreen] .ytp-suggested-action,
+html[data-miga-yt-endscreen] .ytp-pause-overlay {
+  display: none !important;
+}
+
+/* ---------- Vídeos relacionados (columna derecha) ---------- */
+html[data-miga-yt-sidebar] ytd-watch-flexy #related,
+html[data-miga-yt-sidebar] ytd-watch-next-secondary-results-renderer {
+  display: none !important;
+}
+
+/* ---------- Comentarios ---------- */
+html[data-miga-yt-comments] ytd-watch-flexy ytd-comments#comments,
+html[data-miga-yt-comments] ytd-watch-flexy #comments {
+  display: none !important;
+}

@@ -1,0 +1,41 @@
+{
+  "name": "MIGA – Make Internet Great Again",
+  "short_name": "MIGA",
+  "version": "2.0.0",
+  "description": "Quita avisos de cookies y de «desactiva tu bloqueador», YouTube sin distracciones, copiar y pegar libre, modo lectura y comparador de precios de Amazon.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["cookies.css"],
+      "js": ["settings.js", "cookies.js", "copyfree.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["settings.js", "reader.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "css": ["youtube.css"],
+      "js": ["settings.js", "youtube.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.amazon.es/*", "*://*.amazon.com/*", "*://*.amazon.co.uk/*", "*://*.amazon.de/*",
+        "*://*.amazon.fr/*", "*://*.amazon.it/*", "*://*.amazon.ca/*", "*://*.amazon.com.mx/*", "*://*.amazon.nl/*"
+      ],
+      "js": ["settings.js", "amazon.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-reader": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Abrir o cerrar el modo lectura"
+    }
+  }
+}
