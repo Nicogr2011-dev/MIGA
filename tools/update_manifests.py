@@ -44,7 +44,7 @@ if with_chrome or not ux.exists():
 </gupdate>
 """)
 
-chrome_version = re.search(r"version='([^']+)'", ux.read_text()).group(1)
+chrome_version = re.search(r"<updatecheck[^>]*\sversion='([^']+)'", ux.read_text()).group(1)
 latest = f"https://github.com/{REPO}/releases/latest/download"
 (out / "README.md").write_text(f"""# Make Internet Great Again (MIGA)
 
