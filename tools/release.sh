@@ -10,12 +10,15 @@
 # «descargar la última versión» funcione en los dos navegadores.
 #   tools/release.sh            → solo Firefox
 #   tools/release.sh --chrome   → Firefox y Chrome
+#   tools/release.sh --chrome-only → añade Chrome a la release ya publicada de esta versión
 # Las extensiones instaladas leen updates.json / updates.xml y se actualizan solas.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CHROME=0
+ONLY=0
 [ "${1:-}" = "--chrome" ] && CHROME=1
+[ "${1:-}" = "--chrome-only" ] && CHROME=1 && ONLY=1
 PUBLIC_REPO="Nicogr2011-dev/MIGA-releases"
 PUBLIC_DIR="${MIGA_PUBLIC_DIR:-$HOME/MIGA-releases}"
 KEY="$HOME/.config/miga/chrome-key.pem"
@@ -24,7 +27,9 @@ DL="https://github.com/$PUBLIC_REPO/releases/download/v$V"
 
 [ -f "$KEY" ] || { echo "Falta la clave de Chrome: $KEY"; exit 1; }
 [ -d "$PUBLIC_DIR/.git" ] || git clone -q "https://github.com/$PUBLIC_REPO.git" "$PUBLIC_DIR"
-if git -C "$PUBLIC_DIR" ls-remote --tags origin "v$V" | grep -q .; then echo "La v$V ya está publicada"; exit 1; fi
+if git -C "$PUBLIC_DIR" ls-remote --tags origin "v$V" | grep -q .; then
+  [ "$ONLY" = 1 ] || { echo "La v$V ya está publicada (para añadirle Chrome: --chrome-only)"; exit 1; }
+elif [ "$ONLY" = 1 ]; then echo "La v$V no está publicada todavía"; exit 1; fi
 
 echo "== 1/5 Compilando $V"
 ./build.sh
@@ -42,6 +47,25 @@ else
   echo "(sin cambios: sigue la última versión de Chrome; usa --chrome para publicarla)"
 fi
 APPID=$(openssl pkey -in "$KEY" -pubout -outform DER 2>/dev/null | sha256sum | cut -c1-32 | tr '0-9a-f' 'a-p')
+
+if [ "$ONLY" = 1 ]; then
+  echo "== 3/3 Añadiendo Chrome a la v$V"
+  git -C "$PUBLIC_DIR" pull -q --rebase 2>/dev/null || true
+  python3 tools/update_manifests.py "$PUBLIC_DIR" "$V" "$DL" - "$APPID" only
+  git -C "$PUBLIC_DIR" add -A
+  git -C "$PUBLIC_DIR" commit -qm "Chrome $V"
+  git -C "$PUBLIC_DIR" push -q origin HEAD:main
+  for f in chrome.crx chrome.zip; do cp "dist/miga-$V-$f" "dist/miga-$f"; done
+  gh release upload "v$V" --repo "$PUBLIC_REPO" --clobber "dist/miga-$V-chrome.crx" "dist/miga-$V-chrome.zip" dist/miga-chrome.crx dist/miga-chrome.zip
+  body=$(gh release view "v$V" --repo "$PUBLIC_REPO" --json body --jq .body | sed '1{/^\*\*Firefox:\*\*/d}' | sed '1{/^$/d}')
+  gh release edit "v$V" --repo "$PUBLIC_REPO" --notes "**Firefox:** $V · **Chrome:** $V
+
+$body" >/dev/null
+  git push -q origin main
+  gh release upload "v$V" --clobber "dist/miga-$V-chrome.crx" "dist/miga-$V-chrome.zip"
+  echo "Chrome $V añadida: https://github.com/$PUBLIC_REPO/releases/tag/v$V"
+  exit 0
+fi
 
 echo "== 3/5 Firmando Firefox en Mozilla"
 mv "dist/miga-$V-firefox.xpi" "dist/miga-$V-firefox-unsigned.xpi"
@@ -69,7 +93,12 @@ else
   gh release download --repo "$PUBLIC_REPO" --pattern "miga-chrome.*" --dir dist --clobber
   assets+=(dist/miga-chrome.crx dist/miga-chrome.zip)
 fi
-NOTES=$(git log -1 --format=%B | sed '/^Co-Authored-By/d')
+CHROME_V=$(grep -o "version='[^']*'" "$PUBLIC_DIR/updates.xml" | tail -1 | cut -d"'" -f2)
+VERSIONS="**Firefox:** $V · **Chrome:** $CHROME_V"
+[ "$CHROME" = 1 ] || VERSIONS="$VERSIONS (esta versión es solo para Firefox; los archivos de Chrome son los de la $CHROME_V)"
+NOTES="$VERSIONS
+
+$(git log -1 --format=%B | sed '/^Co-Authored-By/d')"
 gh release create "v$V" "${assets[@]}" --repo "$PUBLIC_REPO" --title "MIGA $V" --notes "$NOTES" --latest
 
 echo "== 5/5 Repositorio privado"

@@ -24,6 +24,18 @@
 
   $("#version").textContent = "v" + api.runtime.getManifest().version;
 
+  // ---------- versión nueva (Chrome descomprimida) ----------
+  const { updateAvailable } = await api.storage.local.get("updateAvailable");
+  if (updateAvailable) {
+    const u = $("#update");
+    const title = document.createElement("b");
+    title.textContent = `Versión ${updateAvailable} disponible: pulsa para descargarla`;
+    const how = document.createElement("span");
+    how.textContent = "Descomprímela encima de la carpeta de MIGA y pulsa ↻ en chrome://extensions";
+    u.append(title, how);
+    u.hidden = false;
+  }
+
   // ---------- pistas al pasar el ratón (como la línea de ayuda de uBlock) ----------
   const hint = $("#hint");
   for (const el of document.querySelectorAll("[data-hint]")) {

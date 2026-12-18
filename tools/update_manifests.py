@@ -13,21 +13,25 @@ GECKO_ID = "cookie-banner-killer@local"
 REPO = "Nicogr2011-dev/MIGA-releases"
 
 out, version, dl, xpi_hash, appid = sys.argv[1:6]
-with_chrome = len(sys.argv) > 6 and sys.argv[6] == "1"
+mode = sys.argv[6] if len(sys.argv) > 6 else "0"  # 1: también Chrome · only: solo Chrome
+with_chrome = mode in ("1", "only")
 out = Path(out)
 
 # Firefox: se guardan todas las versiones (Firefox elige la más alta que le sirva).
 uj = out / "updates.json"
 data = json.loads(uj.read_text()) if uj.exists() else {"addons": {GECKO_ID: {"updates": []}}}
-updates = [u for u in data["addons"][GECKO_ID]["updates"] if u["version"] != version]
-updates.append({
-    "version": version,
-    "update_link": f"{dl}/miga-{version}-firefox.xpi",
-    "update_hash": f"sha256:{xpi_hash}",
-    "applications": {"gecko": {"strict_min_version": "121.0"}},
-})
-data["addons"][GECKO_ID]["updates"] = updates
-uj.write_text(json.dumps(data, indent=2) + "\n")
+firefox_version = max((u["version"] for u in data["addons"][GECKO_ID]["updates"]), key=lambda v: [int(x) for x in v.split(".")], default=version)
+if mode != "only":
+    updates = [u for u in data["addons"][GECKO_ID]["updates"] if u["version"] != version]
+    updates.append({
+        "version": version,
+        "update_link": f"{dl}/miga-{version}-firefox.xpi",
+        "update_hash": f"sha256:{xpi_hash}",
+        "applications": {"gecko": {"strict_min_version": "121.0"}},
+    })
+    data["addons"][GECKO_ID]["updates"] = updates
+    uj.write_text(json.dumps(data, indent=2) + "\n")
+    firefox_version = version
 
 # Chrome/Chromium: solo la última, y solo en las versiones que la incluyen.
 ux = out / "updates.xml"
@@ -49,7 +53,7 @@ muros de «regístrate» y de «desactiva tu bloqueador», notificaciones, víde
 rastreo en los enlaces, cuentas atrás, y mucho más. Incluye YouTube sin distracciones, copiar y pegar
 libre, modo lectura y comparador de precios de Amazon.
 
-**Última versión:** Firefox {version} · Chrome {chrome_version} · [Todas las versiones](https://github.com/{REPO}/releases)
+**Última versión:** Firefox {firefox_version} · Chrome {chrome_version} · [Todas las versiones](https://github.com/{REPO}/releases)
 
 ## Descargar
 

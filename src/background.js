@@ -195,3 +195,37 @@ api.tabs.onUpdated.addListener((_tabId, info, tab) => {
   const h = hostOf(url);
   if (matchesHost(h, bgCfg.meterSites)) forgetCookies(h);
 });
+
+// ---------- Aviso de versión nueva (solo Chrome cargada «descomprimida», que no se actualiza sola) ----------
+const UPDATES_XML = "https://raw.githubusercontent.com/Nicogr2011-dev/MIGA-releases/main/updates.xml";
+function isNewer(a, b) {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}
+async function checkUpdate() {
+  try {
+    const self = await api.management.getSelf();
+    if (self.installType !== "development") return api.storage.local.remove("updateAvailable"); // .crx: se actualiza sola
+    const xml = await (await fetch(UPDATES_XML, { cache: "no-store" })).text();
+    const latest = (xml.match(/<updatecheck[^>]*\sversion='([^']+)'/) || [])[1];
+    if (latest && isNewer(latest, api.runtime.getManifest().version)) {
+      await api.storage.local.set({ updateAvailable: latest });
+      action.setBadgeText({ text: "↑" });
+      action.setBadgeBackgroundColor({ color: "#f59e0b" });
+      action.setTitle({ title: `Make Internet Great Again · versión ${latest} disponible` });
+    } else {
+      await api.storage.local.remove("updateAvailable");
+    }
+  } catch (_) {}
+}
+if (typeof api.runtime.getBrowserInfo !== "function" && api.management) { // Chrome (Firefox se actualiza solo)
+  checkUpdate();
+  api.runtime.onStartup.addListener(checkUpdate);
+  if (api.alarms) {
+    api.alarms.create("miga-update", { periodInMinutes: 360 });
+    api.alarms.onAlarm.addListener((a) => { if (a.name === "miga-update") checkUpdate(); });
+  }
+}

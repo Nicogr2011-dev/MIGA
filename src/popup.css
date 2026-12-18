@@ -68,3 +68,8 @@ body.off .tool:not(#t-reload) { opacity: .45; }
 footer { display: flex; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
 footer a { color: var(--accent); text-decoration: none; }
 footer a:hover { text-decoration: underline; }
+
+.update[hidden] { display: none; }
+.update { display: block; margin: 10px 12px 0; padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #92400e; text-decoration: none; font-size: 12px; text-align: left; }
+.update b { display: block; }
+.update:hover { background: #fde68a; }
