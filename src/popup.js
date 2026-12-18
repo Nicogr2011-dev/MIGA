@@ -57,6 +57,7 @@
         : "Activo en esta web";
     $("#t-cookies").classList.toggle("on", !!cfg.enabled);
     $("#t-adblock").classList.toggle("on", !!cfg.antiAdblock);
+    $("#t-autoplay").classList.toggle("on", !!cfg.stopAutoplay);
     $("#t-copy").classList.toggle("on", !!host && cfg.copyFreeSites.includes(host));
     $("#t-meter").classList.toggle("on", !!host && cfg.meterSites.includes(base));
   }
@@ -134,6 +135,12 @@
 
   $("#t-adblock").addEventListener("click", async () => {
     await save({ antiAdblock: !cfg.antiAdblock });
+    paint();
+    markDirty();
+  });
+
+  $("#t-autoplay").addEventListener("click", async () => {
+    await save({ stopAutoplay: !cfg.stopAutoplay });
     paint();
     markDirty();
   });

@@ -90,6 +90,12 @@
   // ======================= Autoplay =======================
   let lastGesture = 0;
   const allowed = new WeakSet();
+  // Si ya has reproducido algo en esta página, lo siguiente también vale: la siguiente canción de
+  // una lista, las teclas multimedia, los controles del sistema o del navegador (que no son clics).
+  let userPlayed = false;
+  // Webs de música y audio: ahí reproducir es justo lo que quieres.
+  const MUSIC = /(^|\.)(music\.youtube\.com|open\.spotify\.com|soundcloud\.com|deezer\.com|tidal\.com|music\.apple\.com|music\.amazon\.[a-z.]+|bandcamp\.com|mixcloud\.com|audiomack\.com|ivoox\.com|podimo\.com|tunein\.com)$/;
+  const isMusicSite = MUSIC.test(location.hostname);
   for (const t of ["pointerdown", "mousedown", "keydown", "touchstart"]) {
     window.addEventListener(t, (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
   }
@@ -97,11 +103,12 @@
     "play",
     (e) => {
       const m = e.target;
-      if (!on.autoplay || !(m instanceof HTMLMediaElement) || allowed.has(m)) return;
+      if (!on.autoplay || isMusicSite || userPlayed || !(m instanceof HTMLMediaElement) || allowed.has(m)) return;
       // Los «GIF» de vídeo (en bucle, sin sonido y sin controles) no molestan.
       if (m.loop && m.muted && !m.controls) return;
       if (Date.now() - lastGesture < 5000) {
         allowed.add(m); // lo has pedido tú: a partir de aquí, libre
+        userPlayed = true;
         return;
       }
       m.autoplay = false;

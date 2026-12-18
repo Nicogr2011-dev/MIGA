@@ -1,6 +1,7 @@
 /* MIGA · iconos SVG compartidos por el popup y el panel (<svg><use href="#i-..."/></svg>). */
 (() => {
   const ICONS = {
+    autoplay: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/><path d="M4 21 20 3"/>',
     power: '<path d="M12 3v9"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/>',
     book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20"/><path d="M8 7h8M8 10.5h6"/>',
     clipboard: '<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M8 4.5H5.5V21h13V4.5H16"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/>',
