@@ -55,12 +55,26 @@
         <label class="row"><span><b>Herramientas de desarrollador libres</b><small>F12, Ctrl+Mayús+I y Ctrl+U funcionan aunque la web los bloquee, y no puede detectar que las has abierto.</small></span><input type="checkbox" class="switch" data-key="devtoolsFree"></label>
         <label class="row"><span><b>Muros de pago blandos</b><small>Bloquea los scripts que montan el muro (Piano, Poool, Zephr…). Solo funciona si el periódico ya envía el texto. Si estás suscrito a alguno, apaga MIGA en esa web para poder iniciar sesión.</small></span><input type="checkbox" class="switch" data-key="softPaywalls"></label>
         <div class="row"><span><b>Contador de artículos gratis</b><small>Botón <svg class="inline"><use href="#i-gauge"/></svg> del icono: en ese periódico nunca se guardan cookies ni datos, así que el «te quedan 2 artículos gratis» no baja.</small></span></div>
+        <label class="row"><span><b>Bloquear pestañas que se abren solas</b><small>En webs de descargas, fútbol o series, cada clic abre un anuncio en otra pestaña. MIGA lo corta y quita las capas invisibles que roban el clic. Las ventanas de la propia web, las de iniciar sesión y las que abres desde un botón siguen funcionando.</small></span><input type="checkbox" class="switch" data-key="blockPopups"></label>
         <div class="row"><span><b>Datos falsos y archivo</b><small>Botones <svg class="inline"><use href="#i-mask"/></svg> (rellena el formulario con datos inventados y un correo temporal de yopmail) y <svg class="inline"><use href="#i-archive"/></svg> (abre la página en archive.today; con Mayús, en Wayback Machine).</small></span></div>
       </div>
 
       <div class="group">
         <h2>Copiar y pegar</h2>
         <label class="row"><span><b>Copiar y pegar libre en todas las webs</b><small>Deja seleccionar, copiar y usar el clic derecho sobre el texto aunque la web lo bloquee, y pegar en campos que no dejan. <b>Alt + clic</b> sobre cualquier cosa (la etiqueta de un campo, un botón, un menú…) copia su texto. En editores, hojas de cálculo y apps no se toca nada. Si una web se resiste, fuérzalo con el botón <svg class="inline"><use href="#i-clipboard"/></svg> del icono.</small></span><input type="checkbox" class="switch" data-key="copyFreeAuto"></label>
+      </div>
+
+      <div class="group">
+        <h2>Vídeos e imágenes</h2>
+        <label class="row"><span><b>Atajos para cualquier vídeo</b><small><kbd>&lt;</kbd> y <kbd>&gt;</kbd> cambian la velocidad (de 0,25× a 4×), <kbd>Alt</kbd> + <kbd>J</kbd> / <kbd>L</kbd> retroceden o avanzan 10 segundos. En YouTube la velocidad la llevan sus propios atajos.</small></span><input type="checkbox" class="switch" data-key="videoKeys"></label>
+        <label class="row"><span><b>Imagen dentro de imagen en cualquier vídeo</b><small>Las webs ya no pueden desactivarla. <kbd>Alt</kbd> + <kbd>P</kbd> la abre en Chrome; en Firefox usa <kbd>Ctrl</kbd> + <kbd>Mayús</kbd> + <kbd>]</kbd> o el botón que sale sobre el vídeo.</small></span><input type="checkbox" class="switch" data-key="pipFree"></label>
+        <label class="row"><span><b>Guardar imágenes protegidas</b><small><kbd>Alt</kbd> + clic derecho sobre una imagen (Instagram, Pinterest…) la abre en otra pestaña a la mayor resolución, aunque la web la tape con una capa.</small></span><input type="checkbox" class="switch" data-key="saveImages"></label>
+      </div>
+
+      <div class="group">
+        <h2>Formularios</h2>
+        <label class="row"><span><b>Sin límite de caracteres</b><small>Cuando un campo te corta el texto, el límite desaparece. Los campos cortos de verdad (códigos, PIN, CVV) no se tocan.</small></span><input type="checkbox" class="switch" data-key="noMaxLength"></label>
+        <label class="row"><span><b>Ver la contraseña</b><small>Un botón con un ojo dentro de los campos de contraseña que no lo tienen. Al enviar el formulario se vuelve a ocultar.</small></span><input type="checkbox" class="switch" data-key="showPassword"></label>
       </div>
 
       <div class="group">

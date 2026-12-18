@@ -92,3 +92,58 @@
     for (const t of ticking.values()) { CI.call(window, t.real); t.real = SI.call(window, t.cb, 50, ...t.args); }
   }).observe(R, { attributes: true, attributeFilter: ["data-miga-fast"] });
 })();
+
+/* MIGA · (solo Chrome) pestañas que se abren solas, con data-miga-popups en <html>.
+ * Misma regla que extras.js: tras un clic, la web no puede abrir otra web en una ventana nueva
+ * si no has pulsado un botón o un enlace, ni abrir varias, ni abrir otra cosa distinta del enlace.
+ */
+(() => {
+  const R = document.documentElement;
+  const enabled = () => R.hasAttribute("data-miga-popups");
+  const base = (h) => h.replace(/^www\./, "").split(".").slice(-2).join(".");
+  const host = location.hostname;
+  const isHttp = (u) => u.protocol === "http:" || u.protocol === "https:";
+  const CLICKABLE = "a[href], button, input, select, textarea, label, summary, [role=button], [role=link], [role=menuitem], [role=tab], [onclick]";
+  let g = { t: -1e9, target: null, opened: 0 };
+  for (const t of ["pointerdown", "mousedown", "touchstart"]) addEventListener(t, (e) => { if (e.isTrusted) g = { t: performance.now(), target: e.target, opened: 0 }; }, true);
+  for (const t of ["mouseup", "pointerup", "click", "touchend", "auxclick"]) addEventListener(t, (e) => { if (e.isTrusted) { g.t = performance.now(); g.target = e.target; } }, true);
+  const realLink = (a) => {
+    const raw = (a.getAttribute("href") || "").trim();
+    if (!raw || raw.startsWith("#") || /^javascript:/i.test(raw)) return null;
+    try { const u = new URL(a.href); return isHttp(u) && u.href.split("#")[0] !== location.href.split("#")[0] ? u : null; } catch (_) { return null; }
+  };
+  const shouldBlock = (raw) => {
+    if (!enabled() || performance.now() - g.t > 1500) return false;
+    let dest;
+    try { dest = new URL(raw == null || raw === "" ? "about:blank" : String(raw), location.href); } catch (_) { return false; }
+    if (isHttp(dest) && base(dest.hostname) === base(host)) return false;
+    if (++g.opened > 1) return true;
+    const t = g.target instanceof Element ? g.target : null;
+    const clicked = t && t.closest(CLICKABLE);
+    if (!clicked && !(t && getComputedStyle(t).cursor === "pointer")) return true;
+    const link = clicked && clicked.tagName === "A" ? realLink(clicked) : null;
+    return !!link && link.hostname !== dest.hostname;
+  };
+  const say = () => document.dispatchEvent(new Event("miga-popup-blocked"));
+  const patched = new WeakSet();
+  const patch = (win) => {
+    if (!win || patched.has(win)) return;
+    const open = win.open;
+    patched.add(win);
+    win.open = function (url, ...rest) { if (shouldBlock(url)) { say(); return null; } return open.call(win, url, ...rest); };
+  };
+  patch(window);
+  const cw = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");
+  Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
+    configurable: true, enumerable: cw.enumerable,
+    get() { const w = cw.get.call(this); try { patch(w); } catch (_) {} return w; },
+  });
+  const away = (a) => { if (a.isConnected) return false; const u = realLink(a); return !!u && base(u.hostname) !== base(host) && shouldBlock(u.href); };
+  const click = HTMLElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (away(this)) return say(); return click.call(this); };
+  const dispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === "click" && this instanceof HTMLAnchorElement && away(this)) { say(); return false; }
+    return dispatch.call(this, ev);
+  };
+})();

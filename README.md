@@ -12,6 +12,12 @@ Extensión para Firefox y Chrome que quita lo que molesta de la web.
 | 📰 Muros de pago blandos | Bloquea Piano, Poool, Zephr… (si el periódico ya envía el texto) | Panel de control |
 | 🔢 Contador de artículos | En los periódicos que elijas no se guardan cookies ni datos | Popup, web a web |
 | 🎭 Datos falsos | Rellena formularios con datos inventados y un correo temporal | Popup |
+| 🚫 Pestañas emergentes | Bloquea las pestañas de anuncios que se abren solas al hacer clic y las capas invisibles que las provocan | Automática |
+| ⏩ Atajos de vídeo | `<` `>` velocidad, Alt+J / Alt+L saltos de 10 s en cualquier vídeo | Automática |
+| 🖼️ Imagen dentro de imagen | Las webs ya no pueden desactivarla (Alt+P en Chrome) | Automática |
+| 🖼️ Imágenes protegidas | Alt + clic derecho abre la imagen original aunque esté tapada | Automática |
+| ✂️ Sin límite de caracteres | Quita el `maxlength` cuando un campo te corta el texto | Automática |
+| 👁️ Ver contraseña | Botón con un ojo en los campos de contraseña que no lo tienen | Automática |
 | 🗄️ Archivo | Abre la página en archive.today (Mayús: Wayback Machine) | Popup |
 | 📋 Copiar y pegar libre | Desbloquea seleccionar, copiar, pegar y clic derecho en todas las webs (sobre el texto; editores y apps no se tocan). Alt + clic copia el texto de cualquier cosa, como la etiqueta de un campo o un botón. El botón del icono lo fuerza del todo en una web | Panel de control y popup |
 | 📖 Modo lectura | Muestra solo el artículo, con tamaño de letra y colores ajustables | Popup o `Alt+Shift+R` (`Esc` para salir) |

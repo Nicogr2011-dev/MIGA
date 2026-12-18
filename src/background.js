@@ -49,6 +49,15 @@ api.runtime.onMessage.addListener((msg, sender) => {
   }));
 });
 
+// ---------- Alt + clic derecho: abrir la imagen original en otra pestaña ----------
+api.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type !== "miga-open-image" || !sender.tab) return;
+  let u;
+  try { u = new URL(msg.url); } catch (_) { return; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return;
+  api.tabs.create({ url: u.href, index: sender.tab.index + 1, openerTabId: sender.tab.id });
+});
+
 // ---------- Olvidar esta web: borrar sus cookies ----------
 const MULTI_TLD = /\.(co|com|org|net|gob|gov|ac|edu)\.[a-z]{2}$/;
 function baseDomain(host) {

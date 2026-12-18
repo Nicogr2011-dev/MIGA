@@ -33,6 +33,13 @@ globalThis.MIGA = globalThis.MIGA || {
     devtoolsFree: true, // F12 y compañía, sin detección
     softPaywalls: true, // bloquear los scripts de muros de pago (Piano, Poool…)
     meterSites: [], // periódicos donde el contador de artículos gratis no avanza
+    blockPopups: true, // pestañas que se abren solas al hacer clic
+    // Vídeos, imágenes y formularios
+    videoKeys: true, // < > velocidad, Alt+J / Alt+L saltos de 10 s
+    pipFree: true, // imagen dentro de imagen en cualquier vídeo (Alt+P)
+    saveImages: true, // Alt + clic derecho abre la imagen original
+    noMaxLength: true, // quitar el límite de caracteres cuando te corta
+    showPassword: true, // botón para ver la contraseña
   },
   get() {
     return this.api.storage.local.get(this.DEFAULTS);
