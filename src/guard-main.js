@@ -112,17 +112,22 @@
     if (!raw || raw.startsWith("#") || /^javascript:/i.test(raw)) return null;
     try { const u = new URL(a.href); return isHttp(u) && u.href.split("#")[0] !== location.href.split("#")[0] ? u : null; } catch (_) { return null; }
   };
+  // Ventanas de inicio de sesión, pago y permisos (Google, Apple, Microsoft, Facebook, PayPal…): nunca se bloquean.
+  const AUTH_HOST = /^(accounts|login|logon|auth|oauth|id|sso|signin|secure|identity|connect)[.-]|(^|\.)(appleid\.apple\.com|login\.microsoftonline\.com|login\.live\.com|b2clogin\.com|auth0\.com|okta\.com|onelogin\.com|paypal\.com|stripe\.com|klarna\.com|redsys\.es|bizum\.es|clerk\.\w+|firebaseapp\.com|web\.app)$/i;
+  const AUTH_PATH = /(^|[\/._-])(oauth2?|authori[sz]e|auth|login|log-?in|signin|sign-?in|sso|openid|connect|consent|dialog|checkout|pay|payment|share|sharer|intent)([\/._?=-]|$)/i;
+  const isAuth = (u) => u.protocol === "about:" || u.protocol === "blob:" || AUTH_HOST.test(u.hostname) || AUTH_PATH.test(u.pathname);
   const shouldBlock = (raw) => {
     if (!enabled() || performance.now() - g.t > 1500) return false;
     let dest;
     try { dest = new URL(raw == null || raw === "" ? "about:blank" : String(raw), location.href); } catch (_) { return false; }
     if (isHttp(dest) && base(dest.hostname) === base(host)) return false;
+    if (isAuth(dest)) return false;
     if (++g.opened > 1) return true;
     const t = g.target instanceof Element ? g.target : null;
     const clicked = t && t.closest(CLICKABLE);
     if (!clicked && !(t && getComputedStyle(t).cursor === "pointer")) return true;
     const link = clicked && clicked.tagName === "A" ? realLink(clicked) : null;
-    return !!link && link.hostname !== dest.hostname;
+    return !!link && base(link.hostname) !== base(host) && base(link.hostname) !== base(dest.hostname);
   };
   const say = () => document.dispatchEvent(new Event("miga-popup-blocked"));
   const patched = new WeakSet();

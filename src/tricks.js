@@ -142,6 +142,7 @@
     const walker = document.createTreeWalker(document.body || ROOT, NodeFilter.SHOW_TEXT);
     let n, seen = 0;
     while ((n = walker.nextNode()) && seen++ < 3000) {
+      if (!/\d/.test(n.data)) continue; // sin número no hay cuenta atrás (y así no se mide cada texto)
       const el = n.parentElement;
       const text = (el?.innerText || "").trim();
       if (!text || text.length > 160) continue;
@@ -270,12 +271,22 @@
     if (!on.countdown) on.fast = false;
     syncFlags();
     if (on.countdown && !observer) {
-      observer = new MutationObserver(() => lookForCountdown());
-      const start = () => {
-        observer.observe(document.body || ROOT, { childList: true, subtree: true, characterData: true });
-        lookForCountdown();
+      // Se mira como mucho cada 1,5 s, y solo un rato: los primeros 40 s y los 20 s después de cada clic
+      // (las cuentas atrás salen al cargar o al pulsar «Descargar»). El resto del tiempo, nada.
+      let pend = null, until = Date.now() + 40000;
+      const check = () => {
+        if (pend || document.hidden) return;
+        if (Date.now() > until) { observer.disconnect(); return; }
+        pend = setTimeout(() => { pend = null; lookForCountdown(); }, 1500);
       };
-      document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start, { once: true }) : start();
+      observer = new MutationObserver(check);
+      const watch = () => {
+        until = Math.max(until, Date.now() + 20000);
+        observer.observe(document.body || ROOT, { childList: true, subtree: true, characterData: true });
+        check();
+      };
+      window.addEventListener("click", (e) => { if (e.isTrusted && on.countdown && !on.fast) watch(); }, true);
+      document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", watch, { once: true }) : watch();
     }
     if (IS_TOP && !off && cfg.meterSites.some((s) => host === s || host.endsWith("." + s))) {
       wipeStorage();

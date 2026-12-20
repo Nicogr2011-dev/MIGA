@@ -72,17 +72,26 @@
   const handled = new WeakSet();
   const respected = new WeakSet();
 
-  // Solo cuenta como «lo ha abierto el usuario» pulsar algo que pide cuenta («Iniciar sesión», «Regístrate»…).
-  // Hacer scroll, con la rueda o con el teclado, no: Facebook e Instagram sacan su muro justo al bajar.
+  // «Lo ha abierto el usuario»: pulsar algo de cuenta («Iniciar sesión», «Entrar», «Mi cuenta», el icono
+  // del perfil…). Hacer scroll no cuenta: Facebook e Instagram sacan su muro justo al bajar.
+  // Una vez abierto por el usuario, se deja en paz todo lo de cuenta durante un rato (pasos 2, 3… del login).
+  const ACCOUNT_BUTTON = /log.?in|sign.?(in|up)|registr|iniciar|inicia |entrar|acceder|acceso|identif|cuenta|account|perfil|profile|user|usuario|avatar|suscri|subscri|join|únete|unete|crear/i;
+  let userLoginUntil = 0;
   function noteGesture(e) {
     if (!e.isTrusted) return;
     if (e.type === "keydown" && e.key !== "Enter") return;
-    const t = e.target instanceof Element ? e.target.closest("a, button, [role=button], input[type=submit]") : null;
+    const t = e.target instanceof Element ? e.target.closest("a, button, [role=button], [role=link], [role=menuitem], input[type=submit], summary") : null;
     if (!t) return;
-    const label = (t.innerText || t.value || "") + " " + (t.getAttribute("aria-label") || "");
-    if (LOGIN_TEXT.test(label)) lastGesture = Date.now();
+    lastGesture = Date.now(); // cualquier botón o enlace que pulses: lo que salga justo después es tuyo
+    const label = [t.innerText || t.value || "", t.getAttribute("aria-label"), t.title, t.getAttribute("href"),
+      t.getAttribute("data-testid"), t.id, t.className?.baseVal ?? t.className].join(" ");
+    if (LOGIN_TEXT.test(label) || ACCOUNT_BUTTON.test(label)) {
+      userLoginUntil = Date.now() + 120000;
+    }
   }
   for (const t of ["pointerdown", "keydown"]) window.addEventListener(t, noteGesture, true);
+  // Escribir en un campo también: si estás rellenando un formulario de acceso, es tuyo.
+  window.addEventListener("input", (e) => { if (e.isTrusted) userLoginUntil = Math.max(userLoginUntil, Date.now() + 120000); }, true);
 
   function report() {
     try {
@@ -179,7 +188,8 @@
 
   function scan() {
     if (!document.body) return;
-    const recentGesture = Date.now() - lastGesture < 2500;
+    if (Date.now() < userLoginUntil) return; // estás iniciando sesión tú
+    const recentGesture = Date.now() - lastGesture < 6000;
     let hit = null;
     for (const c of candidates()) {
       const incognito = cfg.incognitoWalls && INCOGNITO_TEXT.test(c.text);
@@ -190,6 +200,8 @@
         continue;
       }
       if (!incognito && !isLoginWall(c)) continue;
+      // Nunca una ventana en la que estás escribiendo.
+      if (c.el.contains(document.activeElement) && document.activeElement !== document.body) { respected.add(c.el); continue; }
       // Quedarse con el contenedor más externo que también encaja.
       if (hit && hit.contains(c.el)) continue;
       // Subir por las envolturas que no añaden nada (ahí suele estar el fondo oscuro del muro).
@@ -205,10 +217,12 @@
     }
   }
 
-  let pending = null;
+  // Como mucho un repaso cada 1,5 s, y nunca con la pestaña en segundo plano.
+  let pending = null, lastScan = 0;
   const schedule = () => {
-    if (pending) return;
-    pending = setTimeout(() => { pending = null; scan(); }, 400);
+    if (pending || document.hidden) return;
+    const wait = Math.max(400, 1500 - (Date.now() - lastScan));
+    pending = setTimeout(() => { pending = null; lastScan = Date.now(); scan(); }, wait);
   };
 
   const accountPage = ACCOUNT_PAGE.test(location.pathname) || ACCOUNT_HOST.test(location.hostname);
@@ -217,7 +231,8 @@
     cfg = c;
     if ((!cfg.loginWalls && !cfg.incognitoWalls) || cfg.disabledSites.includes(location.hostname)) return;
     scan();
-    new MutationObserver(schedule).observe(ROOT, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    new MutationObserver(schedule).observe(ROOT, { childList: true, subtree: true });
     window.addEventListener("scroll", schedule, { passive: true });
+    document.addEventListener("visibilitychange", schedule);
   });
 })();

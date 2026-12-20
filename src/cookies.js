@@ -114,20 +114,42 @@
   let antiAdblock = true;
   let clicked = false;
   let removed = 0;
+  let lastHide = 0;
   let scrollLockedByBanner = false;
   const handled = new WeakSet();
 
   // ---------- utilidades ----------
 
+  // Shadow roots abiertos de la página: se buscan una sola vez por repaso (antes se recorría la página
+  // entera por cada selector, y eso es lo que ralentizaba las webs grandes).
+  let rootsCache = null;
+  function shadowRoots() {
+    if (rootsCache) return rootsCache;
+    const out = [document];
+    for (let i = 0; i < out.length; i++) {
+      const walker = document.createTreeWalker(out[i], NodeFilter.SHOW_ELEMENT);
+      let n, seen = 0;
+      while ((n = walker.nextNode()) && seen++ < 30000) if (n.shadowRoot) out.push(n.shadowRoot);
+    }
+    return (rootsCache = out);
+  }
   // querySelectorAll que también entra en shadow roots abiertos.
-  function deepQueryAll(selector, root = document) {
-    const out = [...root.querySelectorAll(selector)];
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
-    let n;
-    while ((n = walker.nextNode())) {
-      if (n.shadowRoot) out.push(...deepQueryAll(selector, n.shadowRoot));
+  function deepQueryAll(selector) {
+    const out = [];
+    for (const r of shadowRoots()) {
+      try { out.push(...r.querySelectorAll(selector)); } catch (_) {}
     }
     return out;
+  }
+  // Todos los selectores conocidos en una sola búsqueda (si alguno no es válido, uno a uno).
+  let rejectAll = null;
+  function knownRejectButtons() {
+    if (rejectAll === null) {
+      rejectAll = REJECT_SELECTORS.join(", ");
+      try { document.querySelector(rejectAll); } catch (_) { rejectAll = ""; }
+    }
+    if (rejectAll) return deepQueryAll(rejectAll);
+    return REJECT_SELECTORS.flatMap((sel) => deepQueryAll(sel));
   }
 
   function isVisible(el) {
@@ -213,10 +235,8 @@
   }
 
   function clickKnownReject() {
-    for (const sel of REJECT_SELECTORS) {
-      for (const btn of deepQueryAll(sel)) {
-        if (tryClick(btn)) return true;
-      }
+    for (const btn of knownRejectButtons()) {
+      if (tryClick(btn)) return true;
     }
     return false;
   }
@@ -243,6 +263,7 @@
     handled.add(el);
     el.style.setProperty("display", "none", "important");
     el.setAttribute("data-cbk-hidden", "");
+    lastHide = Date.now();
     removed++;
     report();
   }
@@ -251,8 +272,12 @@
     const all = document.body ? document.body.querySelectorAll("*") : [];
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const t0 = performance.now();
 
-    for (const el of all) {
+    for (let i = 0; i < all.length; i++) {
+      // Presupuesto de tiempo: en páginas enormes, mejor dejarlo a medias que trabar la web.
+      if ((i & 255) === 0 && performance.now() - t0 > 12) break;
+      const el = all[i];
       if (handled.has(el) || el.hasAttribute("data-cbk-hidden")) continue;
       const s = getComputedStyle(el);
       if (s.position !== "fixed" && s.position !== "sticky") continue;
@@ -298,7 +323,11 @@
     }
 
     // Genérico: ventana superpuesta (fixed o absolute con z-index alto) que habla de bloqueadores.
-    for (const el of document.body.querySelectorAll("div, section, aside, dialog")) {
+    const list = document.body.querySelectorAll("div, section, aside, dialog");
+    const t0 = performance.now();
+    for (let i = 0; i < list.length; i++) {
+      if ((i & 255) === 0 && performance.now() - t0 > 8) break;
+      const el = list[i];
       if (handled.has(el) || el.hasAttribute("data-cbk-hidden")) continue;
       const s = getComputedStyle(el);
       const z = parseInt(s.zIndex, 10) || 0;
@@ -340,7 +369,8 @@
   // ---------- 3) restaurar scroll ----------
 
   function restoreScroll() {
-    if (removed === 0) return;
+    // Solo justo después de quitar un aviso: luego el scroll es cosa de la web (menús, galerías, su login…).
+    if (removed === 0 || Date.now() - lastHide > 4000) return;
     for (const el of [ROOT, document.body]) {
       if (!el) continue;
       const s = getComputedStyle(el);
@@ -359,6 +389,7 @@
 
   function run() {
     if (disabled || !document.body) return;
+    rootsCache = null;
     if (!clicked) {
       clickKnownReject() || clickGenericReject();
     }
@@ -367,28 +398,28 @@
     restoreScroll();
   }
 
-  let pending = null;
+  // Los avisos salen en los primeros segundos: al principio se mira cada 0,5 s como mucho, luego cada 4 s,
+  // nunca con la pestaña en segundo plano, y en los marcos (anuncios, vídeos…) se deja de mirar a los 15 s.
+  const started = Date.now();
+  let pending = null, lastRun = 0, obs = null;
   function schedule() {
-    if (pending) return;
+    if (pending || document.hidden) return;
+    const age = Date.now() - started;
+    if (!IS_TOP && age > 15000) { obs?.disconnect(); return; }
+    const gap = age < 20000 ? 500 : 4000;
     pending = setTimeout(() => {
       pending = null;
+      lastRun = Date.now();
       run();
-    }, 250);
+    }, Math.max(250, gap - (Date.now() - lastRun)));
   }
 
   function start() {
+    lastRun = Date.now();
     run();
-    const obs = new MutationObserver(schedule);
+    obs = new MutationObserver(schedule);
     obs.observe(ROOT, { childList: true, subtree: true });
-    // Los banners suelen aparecer en los primeros segundos; después bajamos el ritmo.
-    setTimeout(() => {
-      obs.disconnect();
-      const slow = new MutationObserver(() => {
-        clearTimeout(slow._t);
-        slow._t = setTimeout(run, 1500);
-      });
-      slow.observe(ROOT, { childList: true, subtree: true });
-    }, 20000);
+    document.addEventListener("visibilitychange", schedule);
   }
 
   // ---------- arranque ----------

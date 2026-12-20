@@ -177,21 +177,28 @@
       return isHttp(u) && u.href.split("#")[0] !== location.href.split("#")[0] ? u : null;
     } catch (_) { return null; }
   }
+  // Ventanas de inicio de sesión, pago y permisos (Google, Apple, Microsoft, Facebook, PayPal…): nunca se bloquean.
+  const AUTH_HOST = /^(accounts|login|logon|auth|oauth|id|sso|signin|secure|identity|connect)[.-]|(^|\.)(appleid\.apple\.com|login\.microsoftonline\.com|login\.live\.com|b2clogin\.com|auth0\.com|okta\.com|onelogin\.com|paypal\.com|stripe\.com|klarna\.com|redsys\.es|bizum\.es|clerk\.\w+|firebaseapp\.com|web\.app)$/i;
+  const AUTH_PATH = /(^|[\/._-])(oauth2?|authori[sz]e|auth|login|log-?in|signin|sign-?in|sso|openid|connect|consent|dialog|checkout|pay|payment|share|sharer|intent)([\/._?=-]|$)/i;
+  const isAuth = (u) => u.protocol === "about:" || u.protocol === "blob:" || AUTH_HOST.test(u.hostname) || AUTH_PATH.test(u.pathname);
   // ¿Es una ventana que la web abre a tu costa? (decisión común de window.open y de los enlaces).
+  // Ante la duda, se deja abrir: es peor romper un inicio de sesión que dejar pasar un anuncio.
   function shouldBlock(rawUrl) {
     if (!on.popups) return false;
     if (performance.now() - gesture.t > 1500) return false; // sin clic: decide el bloqueador del navegador
     let dest;
     try { dest = new URL(rawUrl == null || rawUrl === "" ? "about:blank" : String(rawUrl), location.href); } catch (_) { return false; }
     if (isHttp(dest) && sameSite(dest.hostname, host)) return false; // abre algo de la propia web
+    if (isAuth(dest)) return false; // inicio de sesión, pago, compartir…
     gesture.opened++;
     if (gesture.opened > 1) return true; // varias ventanas con un solo clic
     const t = gesture.target instanceof Element ? gesture.target : null;
     const clicked = t && t.closest(CLICKABLE);
     if (!clicked && !(t && getComputedStyle(t).cursor === "pointer")) return true; // clic en algo que no es un botón
-    // Enlace que te lleva a un sitio… y además abre un anuncio en otra pestaña.
+    // Enlace a OTRA web que además abre un anuncio en otra pestaña (los enlaces de la propia web, como
+    // «/auth/google», sí pueden abrir su ventana).
     const link = clicked && clicked.tagName === "A" ? realLink(clicked) : null;
-    return !!link && link.hostname !== dest.hostname;
+    return !!link && !sameSite(link.hostname, host) && !sameSite(link.hostname, dest.hostname);
   }
   const blocked = () => toast("Pestaña emergente bloqueada");
 
