@@ -51,6 +51,7 @@ APPID=$(openssl pkey -in "$KEY" -pubout -outform DER 2>/dev/null | sha256sum | c
 if [ "$ONLY" = 1 ]; then
   echo "== 3/3 Añadiendo Chrome a la v$V"
   git -C "$PUBLIC_DIR" pull -q --rebase 2>/dev/null || true
+  rsvg-convert -w 256 -h 256 src/icons/icon.svg -o "$PUBLIC_DIR/logo.png"
   python3 tools/update_manifests.py "$PUBLIC_DIR" "$V" "$DL" - "$APPID" only
   git -C "$PUBLIC_DIR" add -A
   git -C "$PUBLIC_DIR" commit -qm "Chrome $V"
@@ -74,7 +75,8 @@ python3 tools/amo_sign.py "dist/miga-$V-firefox-unsigned.xpi" "dist/miga-$V-fire
 echo "== 4/5 Repositorio público"
 git -C "$PUBLIC_DIR" pull -q --rebase 2>/dev/null || true
 XPI_HASH=$(sha256sum "dist/miga-$V-firefox.xpi" | cut -d' ' -f1)
-python3 tools/update_manifests.py "$PUBLIC_DIR" "$V" "$DL" "$XPI_HASH" "$APPID" "$CHROME"
+rsvg-convert -w 256 -h 256 src/icons/icon.svg -o "$PUBLIC_DIR/logo.png"
+  python3 tools/update_manifests.py "$PUBLIC_DIR" "$V" "$DL" "$XPI_HASH" "$APPID" "$CHROME"
 git -C "$PUBLIC_DIR" add -A
 git -C "$PUBLIC_DIR" commit -qm "Versión $V"
 git -C "$PUBLIC_DIR" push -q origin HEAD:main

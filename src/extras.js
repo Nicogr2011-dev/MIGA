@@ -22,14 +22,24 @@
   const syncFlags = () => ROOT.toggleAttribute("data-miga-popups", on.popups); // Chrome: guard-main.js
 
   function toast(msg) {
-    const h = document.createElement("div");
-    h.style.cssText = "all:initial;position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%)";
+    const host = document.createElement("div");
+    host.style.cssText = "all:initial;position:fixed;z-index:2147483647;left:50%;bottom:28px;transform:translateX(-50%)";
     const box = document.createElement("div");
-    box.textContent = msg;
-    box.style.cssText = "font:14px system-ui,sans-serif;background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-    h.attachShadow({ mode: "open" }).appendChild(box);
-    ROOT.appendChild(h);
-    setTimeout(() => h.remove(), 1600);
+    box.style.cssText = "display:flex;align-items:center;gap:9px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;background:rgba(24,24,27,.86);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);padding:9px 16px 9px 11px;border-radius:999px;box-shadow:0 12px 32px -10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);max-width:70vw";
+    const dot = document.createElement("span");
+    dot.style.cssText = "flex:none;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#7c6cff,#b44dff);box-shadow:0 0 0 3px rgba(124,108,255,.25)";
+    const text = document.createElement("span");
+    text.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    text.textContent = msg;
+    box.append(dot, text);
+    host.attachShadow({ mode: "open" }).appendChild(box);
+    (document.documentElement || document.body).appendChild(host);
+    const ease = { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
+    box.animate?.([{ opacity: 0, transform: "translateY(10px) scale(.97)" }, { opacity: 1, transform: "none" }], ease);
+    setTimeout(() => {
+      const out = box.animate?.([{ opacity: 1 }, { opacity: 0, transform: "translateY(6px)" }], ease);
+      out ? (out.onfinish = () => host.remove()) : host.remove();
+    }, 1700);
   }
 
   const isEditable = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -318,7 +328,7 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.title = "Mostrar u ocultar la contraseña (MIGA)";
-    btn.style.cssText = "all:initial;cursor:pointer;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:#555;background:rgba(255,255,255,.85);border-radius:6px";
+    btn.style.cssText = "all:initial;cursor:pointer;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:#52525b;background:rgba(255,255,255,.92);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.18)";
     const paint = () => { btn.innerHTML = input.type === "password" ? EYE : EYE_OFF; };
     paint();
     btn.addEventListener("mousedown", (e) => e.preventDefault()); // que el campo no pierda el foco
